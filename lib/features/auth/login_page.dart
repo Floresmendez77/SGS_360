@@ -1,6 +1,6 @@
 // lib/features/auth/login_page.dart
 // Pantalla de inicio de sesión: código de empleado + contraseña.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import 'auth_service.dart';

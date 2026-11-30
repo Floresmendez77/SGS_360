@@ -1,6 +1,6 @@
 // lib/features/auth/boton_salir.dart
 // Botón de cerrar sesión para las barras superiores.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'auth_service.dart';
 
