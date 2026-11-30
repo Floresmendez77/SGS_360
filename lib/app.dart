@@ -1,0 +1,128 @@
+// lib/app.dart
+// Aplicación y "puerta de sesión": sin sesión → login; con sesión → se lee el
+// perfil propio y se elige la pantalla según el rol.
+// La sesión queda guardada en el celular (supabase_flutter la persiste).
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'core/errores.dart';
+import 'core/supabase.dart';
+import 'features/auth/auth_service.dart';
+import 'features/auth/login_page.dart';
+import 'features/panel/panel_construccion_page.dart';
+import 'features/supervisor/ruta_page.dart';
+
+class SgsApp extends StatelessWidget {
+  const SgsApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'SGS Controlador 360',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B3D91)),
+        useMaterial3: true,
+      ),
+      home: const PuertaSesion(),
+    );
+  }
+}
+
+class PuertaSesion extends StatelessWidget {
+  const PuertaSesion({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<AuthState>(
+      stream: supabase.auth.onAuthStateChange,
+      builder: (context, snapshot) {
+        final sesion = snapshot.data?.session ?? supabase.auth.currentSession;
+        if (sesion == null) return const LoginPage();
+        // La clave por usuario evita reutilizar el perfil de otra sesión.
+        return _Inicio(key: ValueKey(sesion.user.id));
+      },
+    );
+  }
+}
+
+/// Lee el perfil y decide la pantalla según el rol.
+class _Inicio extends StatefulWidget {
+  const _Inicio({super.key});
+
+  @override
+  State<_Inicio> createState() => _InicioState();
+}
+
+class _InicioState extends State<_Inicio> {
+  final _auth = AuthService.instancia;
+  Perfil? _perfil;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    setState(() => _error = null);
+    try {
+      final perfil = await _auth.cargarPerfil();
+      if (!mounted) return;
+      if (perfil == null) {
+        await _auth.salir(
+          aviso:
+              'Tu usuario no tiene perfil registrado. '
+              'Comunícate con tu jefe.',
+        );
+        return;
+      }
+      if (!perfil.activo) {
+        await _auth.salir(
+          aviso: 'Tu usuario está inactivo. Comunícate con tu jefe.',
+        );
+        return;
+      }
+      setState(() => _perfil = perfil);
+    } catch (e) {
+      if (mounted) setState(() => _error = mensajeDeError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final perfil = _perfil;
+    if (perfil != null) {
+      return perfil.rol == 'supervisor'
+          ? RutaPage(perfil: perfil)
+          : PanelConstruccionPage(perfil: perfil);
+    }
+    return Scaffold(
+      body: Center(
+        child: _error == null
+            ? const CircularProgressIndicator()
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('No se pudo leer tu perfil.'),
+                    const SizedBox(height: 8),
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _cargar,
+                      child: const Text('Reintentar'),
+                    ),
+                    TextButton(
+                      onPressed: () => _auth.salir(),
+                      child: const Text('Cerrar sesión'),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
