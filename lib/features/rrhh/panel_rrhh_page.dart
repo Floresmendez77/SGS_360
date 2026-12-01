@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
+import 'asistencias_tab.dart';
 import 'tardanzas_tab.dart';
 
 class PanelRrhhPage extends StatefulWidget {
@@ -61,7 +62,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
         body: TabBarView(
           children: [
             TardanzasTab(pendientes: _pendientes),
-            const Center(child: Text('Asistencias')),
+            const AsistenciasTab(),
           ],
         ),
       ),
