@@ -11,6 +11,7 @@ import 'features/auth/auth_service.dart';
 import 'features/auth/login_page.dart';
 import 'features/monitoreo/panel_monitoreo_page.dart';
 import 'features/panel/panel_construccion_page.dart';
+import 'features/rrhh/panel_rrhh_page.dart';
 import 'features/supervisor/ruta_page.dart';
 
 class SgsApp extends StatelessWidget {
@@ -98,6 +99,7 @@ class _InicioState extends State<_Inicio> {
       return switch (perfil.rol) {
         'supervisor' => RutaPage(perfil: perfil),
         'monitoreo' || 'jefe_operaciones' => PanelMonitoreoPage(perfil: perfil),
+        'rrhh' => PanelRrhhPage(perfil: perfil),
         _ => PanelConstruccionPage(perfil: perfil),
       };
     }

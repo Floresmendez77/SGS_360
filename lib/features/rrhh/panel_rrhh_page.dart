@@ -1,0 +1,70 @@
+// lib/features/rrhh/panel_rrhh_page.dart
+// Panel de RRHH: pestañas Tardanzas y Asistencias.
+import 'package:material_ui/material_ui.dart';
+
+import '../auth/auth_service.dart';
+import '../auth/boton_salir.dart';
+import 'tardanzas_tab.dart';
+
+class PanelRrhhPage extends StatefulWidget {
+  final Perfil perfil;
+
+  const PanelRrhhPage({super.key, required this.perfil});
+
+  @override
+  State<PanelRrhhPage> createState() => _PanelRrhhPageState();
+}
+
+class _PanelRrhhPageState extends State<PanelRrhhPage> {
+  final _pendientes = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _pendientes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('RRHH'),
+              Text(
+                widget.perfil.nombreCompleto,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          actions: const [BotonSalir()],
+          bottom: TabBar(
+            tabs: [
+              Tab(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _pendientes,
+                  builder: (context, n, _) => Badge(
+                    isLabelVisible: n > 0,
+                    label: Text('$n'),
+                    offset: const Offset(14, -6),
+                    child: const Text('Tardanzas'),
+                  ),
+                ),
+              ),
+              const Tab(text: 'Asistencias'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            TardanzasTab(pendientes: _pendientes),
+            const Center(child: Text('Asistencias')),
+          ],
+        ),
+      ),
+    );
+  }
+}
