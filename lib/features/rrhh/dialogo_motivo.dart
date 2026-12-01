@@ -11,6 +11,7 @@ Future<String?> pedirMotivoYConfirmar(
   required String resumen,
   required String textoBoton,
   String? ayuda,
+  Widget? extra,
 }) {
   return showDialog<String>(
     context: context,
@@ -19,6 +20,7 @@ Future<String?> pedirMotivoYConfirmar(
       resumen: resumen,
       textoBoton: textoBoton,
       ayuda: ayuda,
+      extra: extra,
     ),
   );
 }
@@ -28,12 +30,14 @@ class _DialogoMotivo extends StatefulWidget {
   final String resumen;
   final String textoBoton;
   final String? ayuda;
+  final Widget? extra;
 
   const _DialogoMotivo({
     required this.titulo,
     required this.resumen,
     required this.textoBoton,
     required this.ayuda,
+    this.extra,
   });
 
   @override
@@ -72,6 +76,10 @@ class _DialogoMotivoState extends State<_DialogoMotivo> {
             if (widget.ayuda != null) ...[
               const SizedBox(height: 8),
               Text(widget.ayuda!, style: Theme.of(context).textTheme.bodySmall),
+            ],
+            if (widget.extra != null) ...[
+              const SizedBox(height: 12),
+              widget.extra!,
             ],
             const SizedBox(height: 12),
             TextField(

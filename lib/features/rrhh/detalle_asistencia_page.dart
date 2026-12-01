@@ -12,6 +12,8 @@ import '../auth/boton_salir.dart';
 import '../monitoreo/comunes.dart';
 import '../monitoreo/detalle_visita_page.dart' show MiniaturaEvidencia;
 import 'dialogo_motivo.dart';
+import 'impacto_pago.dart';
+import 'planilla_service.dart' show CausaDescuento;
 import 'rrhh_service.dart';
 
 class DetalleAsistenciaPage extends StatefulWidget {
@@ -83,6 +85,12 @@ class _DetalleAsistenciaPageState extends State<DetalleAsistenciaPage> {
           : 'Vas a quitar la marca de salida anticipada de ${_a.guardia} '
                 'del ${fechaCorta(_a.fecha)}.',
       textoBoton: 'Confirmar',
+      extra: valor
+          ? ImpactoPagoCard(
+              asistencia: _a,
+              causa: CausaDescuento.salidaAnticipada,
+            )
+          : null,
     );
     if (motivo == null || !mounted) return;
     await _ejecutar(
@@ -288,6 +296,10 @@ class _DialogoCorregirState extends State<_DialogoCorregir> {
                   border: const OutlineInputBorder(),
                 ),
               ),
+            ],
+            if (_estado == 'no_asistio') ...[
+              const SizedBox(height: 12),
+              ImpactoPagoCard(asistencia: a, causa: CausaDescuento.ausencia),
             ],
             const SizedBox(height: 12),
             TextField(

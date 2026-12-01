@@ -9,6 +9,8 @@ import '../../core/fecha_honduras.dart';
 import '../monitoreo/comunes.dart';
 import '../monitoreo/detalle_visita_page.dart' show MiniaturaEvidencia;
 import 'dialogo_motivo.dart';
+import 'impacto_pago.dart';
+import 'planilla_service.dart' show CausaDescuento;
 import 'rrhh_service.dart';
 
 const ayudaCompensacion =
@@ -143,6 +145,8 @@ class _HojaTardanzaState extends State<_HojaTardanza> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        ImpactoPagoCard(asistencia: a, causa: CausaDescuento.tardanza),
         const SizedBox(height: 12),
         if (_errorEnvio != null) CajaError(_errorEnvio!),
         if (_enviando) const LinearProgressIndicator(),
