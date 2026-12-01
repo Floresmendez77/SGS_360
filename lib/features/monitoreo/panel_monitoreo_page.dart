@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
+import '../auth/titulo_panel.dart';
 import '../guardias/guardias_tab.dart';
 import 'alertas_tab.dart';
 import 'detalle_visita_page.dart';
@@ -34,16 +35,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Monitoreo'),
-              Text(
-                widget.perfil.nombreCompleto,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
+          title: TituloPanel(seccion: 'Monitoreo', perfil: widget.perfil),
           actions: const [BotonSalir()],
           bottom: TabBar(
             tabs: [

@@ -5,6 +5,7 @@
 // el servidor calcula la planilla.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/tema.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import 'hoja_salario.dart';
@@ -108,7 +109,7 @@ class _ImpactoPagoCardState extends State<ImpactoPagoCard> {
             'Ya se descuenta un día por esta fecha '
             '(${fechaCorta(widget.asistencia.fecha)}); no se descuenta dos '
             'veces.',
-            style: TextStyle(color: Colors.orange.shade900),
+            style: TextStyle(color: context.estados.tardeTexto),
           ),
         ],
       ];

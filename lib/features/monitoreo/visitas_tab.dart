@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/tema.dart';
 import 'comunes.dart';
 import 'monitoreo_service.dart';
 
@@ -112,10 +113,11 @@ class _VisitasTabState extends State<VisitasTab>
   Widget _tarjeta(BuildContext context, VisitaMonitoreo v) {
     final tema = Theme.of(context);
     final esquema = tema.colorScheme;
+    final est = context.estados;
     final (Color fondo, Color texto) = switch (v.estado) {
       'en_curso' => (esquema.primaryContainer, esquema.onPrimaryContainer),
-      'completa' => (esquema.tertiaryContainer, esquema.onTertiaryContainer),
-      'incompleta' => (esquema.errorContainer, esquema.onErrorContainer),
+      'completa' => (est.okFondo, est.okTexto),
+      'incompleta' => (est.alertaFondo, est.alertaTexto),
       _ => (esquema.surfaceContainerHighest, esquema.onSurfaceVariant),
     };
     final motivos = v.incompleta ? v.motivosIncompleta : const <String>[];

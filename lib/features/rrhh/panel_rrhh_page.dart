@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
+import '../auth/titulo_panel.dart';
 import '../guardias/guardias_tab.dart';
 import 'asistencias_tab.dart';
 import 'planilla_tab.dart';
@@ -35,16 +36,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
       length: 5,
       child: Scaffold(
         appBar: AppBar(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('RRHH'),
-              Text(
-                widget.perfil.nombreCompleto,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
+          title: TituloPanel(seccion: 'RRHH', perfil: widget.perfil),
           actions: const [BotonSalir()],
           bottom: TabBar(
             isScrollable: true,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
+import '../auth/titulo_panel.dart';
 import '../rrhh/planilla_tab.dart';
 
 class PanelGerenciaPage extends StatelessWidget {
@@ -19,16 +20,7 @@ class PanelGerenciaPage extends StatelessWidget {
       length: 1,
       child: Scaffold(
         appBar: AppBar(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Gerencia'),
-              Text(
-                perfil.nombreCompleto,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
+          title: TituloPanel(seccion: 'Gerencia', perfil: perfil),
           actions: const [BotonSalir()],
           bottom: const TabBar(
             isScrollable: true,

@@ -3,6 +3,7 @@
 // de los últimos 15 días con su resultado.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/tema.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../monitoreo/comunes.dart';
@@ -112,11 +113,11 @@ class _TardanzasTabState extends State<TardanzasTab>
 
   Widget _tarjeta(BuildContext context, AsistenciaRrhh a) {
     final tema = Theme.of(context);
-    final esquema = tema.colorScheme;
+    final est = context.estados;
     final (Color fondo, Color texto) = switch (a.tardanzaCompensada) {
-      null => (Colors.orange.shade100, Colors.orange.shade900),
-      true => (esquema.primaryContainer, esquema.onPrimaryContainer),
-      false => (esquema.errorContainer, esquema.onErrorContainer),
+      null => (est.tardeFondo, est.tardeTexto),
+      true => (est.okFondo, est.okTexto),
+      false => (est.alertaFondo, est.alertaTexto),
     };
     return Card(
       child: InkWell(

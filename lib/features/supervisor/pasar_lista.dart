@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
+import '../../core/tema.dart';
 import 'escanear_carnet_page.dart';
 import 'foto_en_vivo.dart';
 import 'lista_service.dart';
@@ -376,24 +377,12 @@ class PasarListaState extends State<PasarLista> {
   }
 
   Widget _chipEstado(BuildContext context, GuardiaEnLista g) {
-    final esquema = Theme.of(context).colorScheme;
+    final est = context.estados;
     final (Color fondo, Color texto) = switch (g.estado) {
-      EstadoAsistencia.pendiente => (
-        esquema.surfaceContainerHighest,
-        esquema.onSurfaceVariant,
-      ),
-      EstadoAsistencia.presente => (
-        esquema.primaryContainer,
-        esquema.onPrimaryContainer,
-      ),
-      EstadoAsistencia.tardo => (
-        esquema.tertiaryContainer,
-        esquema.onTertiaryContainer,
-      ),
-      EstadoAsistencia.ausente => (
-        esquema.errorContainer,
-        esquema.onErrorContainer,
-      ),
+      EstadoAsistencia.pendiente => (est.neutroFondo, est.neutroTexto),
+      EstadoAsistencia.presente => (est.okFondo, est.okTexto),
+      EstadoAsistencia.tardo => (est.tardeFondo, est.tardeTexto),
+      EstadoAsistencia.ausente => (est.alertaFondo, est.alertaTexto),
     };
     return Chip(
       label: Text(g.textoEstado, style: TextStyle(color: texto)),

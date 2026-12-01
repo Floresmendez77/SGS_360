@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
+import '../auth/titulo_panel.dart';
 
 class PanelConstruccionPage extends StatelessWidget {
   final Perfil perfil;
@@ -16,7 +17,7 @@ class PanelConstruccionPage extends StatelessWidget {
     final tema = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SGS Controlador 360'),
+        title: TituloPanel(seccion: 'SGS Controlador 360', perfil: perfil),
         actions: const [BotonSalir()],
       ),
       body: Center(

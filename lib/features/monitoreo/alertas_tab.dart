@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/tema.dart';
 import 'comunes.dart';
 import 'monitoreo_service.dart';
 
@@ -196,7 +197,8 @@ class _AlertasTabState extends State<AlertasTab>
   Widget _tarjeta(BuildContext context, Alerta a) {
     final tema = Theme.of(context);
     final esquema = tema.colorScheme;
-    final color = esAlertaRoja(a.tipo) ? esquema.error : Colors.orange.shade800;
+    final est = context.estados;
+    final color = esAlertaRoja(a.tipo) ? est.alerta : est.tarde;
     final atendiendo = _atendiendo == a.id;
     return Opacity(
       opacity: a.atendida ? 0.6 : 1,

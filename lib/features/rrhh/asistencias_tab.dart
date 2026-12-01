@@ -4,6 +4,7 @@
 // "Registrar falta manual".
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/tema.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../monitoreo/comunes.dart';
@@ -166,12 +167,12 @@ class _AsistenciasTabState extends State<AsistenciasTab>
   }
 
   Widget _tarjeta(BuildContext context, AsistenciaRrhh a) {
-    final esquema = Theme.of(context).colorScheme;
+    final est = context.estados;
     final (Color fondo, Color texto) = switch (a.estado) {
-      'asistio' => (esquema.primaryContainer, esquema.onPrimaryContainer),
-      'tardo' => (Colors.orange.shade100, Colors.orange.shade900),
-      'no_asistio' => (esquema.errorContainer, esquema.onErrorContainer),
-      _ => (esquema.surfaceContainerHighest, esquema.onSurfaceVariant),
+      'asistio' => (est.okFondo, est.okTexto),
+      'tardo' => (est.tardeFondo, est.tardeTexto),
+      'no_asistio' => (est.alertaFondo, est.alertaTexto),
+      _ => (est.neutroFondo, est.neutroTexto),
     };
     Widget marca(String t, IconData icono) => Padding(
       padding: const EdgeInsets.only(right: 6, top: 4),

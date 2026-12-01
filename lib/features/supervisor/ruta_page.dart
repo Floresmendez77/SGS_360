@@ -3,9 +3,11 @@
 // reanuda directamente en "Visita en curso".
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/tema.dart';
 import '../../core/errores.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
+import '../auth/titulo_panel.dart';
 import 'llegada_page.dart';
 import 'ruta_service.dart';
 import 'visita_en_curso_page.dart';
@@ -99,7 +101,7 @@ class _RutaPageState extends State<RutaPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ruta de hoy'),
+        title: TituloPanel(seccion: 'Ruta de hoy', perfil: widget.perfil),
         actions: const [BotonSalir()],
       ),
       body: RefreshIndicator(onRefresh: _cargar, child: _contenido(context)),
@@ -144,23 +146,15 @@ class _RutaPageState extends State<RutaPage> {
 
   Widget _tarjeta(BuildContext context, Parada p) {
     final esquema = Theme.of(context).colorScheme;
+    final est = context.estados;
     final (Color fondo, Color texto) = switch (p.estado) {
-      EstadoParada.pendiente => (
-        esquema.surfaceContainerHighest,
-        esquema.onSurfaceVariant,
-      ),
+      EstadoParada.pendiente => (est.neutroFondo, est.neutroTexto),
       EstadoParada.enCurso => (
         esquema.primaryContainer,
         esquema.onPrimaryContainer,
       ),
-      EstadoParada.completa => (
-        esquema.tertiaryContainer,
-        esquema.onTertiaryContainer,
-      ),
-      EstadoParada.incompleta => (
-        esquema.errorContainer,
-        esquema.onErrorContainer,
-      ),
+      EstadoParada.completa => (est.okFondo, est.okTexto),
+      EstadoParada.incompleta => (est.alertaFondo, est.alertaTexto),
     };
     return Card(
       child: ListTile(
