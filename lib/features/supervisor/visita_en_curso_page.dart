@@ -1,7 +1,6 @@
 // lib/features/supervisor/visita_en_curso_page.dart
-// Pantalla TEMPORAL de visita en curso: muestra puesto, hora de llegada
-// (del servidor, en hora de Honduras) y minutos transcurridos.
-// El pase de lista se hará en un paso siguiente.
+// Visita en curso: puesto, hora de llegada (del servidor, en hora de
+// Honduras), minutos transcurridos y el pase de lista.
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../auth/boton_salir.dart';
+import 'pasar_lista.dart';
 import 'ruta_service.dart';
 
 class VisitaEnCursoPage extends StatefulWidget {
@@ -31,6 +31,7 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
   Visita? _visita;
   String? _error;
   Timer? _reloj;
+  final _lista = GlobalKey<PasarListaState>();
 
   @override
   void initState() {
@@ -53,6 +54,7 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
     try {
       final v = await _servicio.obtenerVisita(widget.visitaId);
       if (mounted) setState(() => _visita = v);
+      await _lista.currentState?.recargar();
     } catch (e) {
       if (mounted) setState(() => _error = mensajeDeError(e));
     }
@@ -109,17 +111,10 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
           '${minutos < 0 ? 0 : minutos} min',
         ),
         if (!v.enCurso) _dato(context, Icons.info_outline, 'Estado', v.estado),
-        const SizedBox(height: 24),
-        Card(
-          color: tema.colorScheme.secondaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Siguiente paso: pasar lista (pendiente)',
-              style: TextStyle(color: tema.colorScheme.onSecondaryContainer),
-            ),
-          ),
-        ),
+        if (v.enCurso) ...[
+          const SizedBox(height: 16),
+          PasarLista(key: _lista, visitaId: v.id, puestoId: v.puestoId),
+        ],
       ],
     );
   }
