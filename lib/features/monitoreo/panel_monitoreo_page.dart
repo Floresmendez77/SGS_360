@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import 'alertas_tab.dart';
+import 'detalle_visita_page.dart';
 import 'visitas_tab.dart';
 
 class PanelMonitoreoPage extends StatefulWidget {
@@ -62,7 +63,13 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
         body: TabBarView(
           children: [
             AlertasTab(pendientes: _pendientes),
-            const VisitasTab(),
+            VisitasTab(
+              alTocar: (v) => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DetalleVisitaPage(visita: v),
+                ),
+              ),
+            ),
           ],
         ),
       ),
