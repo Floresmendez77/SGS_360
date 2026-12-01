@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/errores.dart';
 import '../monitoreo/comunes.dart';
+import '../rrhh/dialogo_motivo.dart';
 import 'guardias_service.dart';
 import 'guardias_widgets.dart';
 
@@ -104,41 +105,23 @@ class _CarnetPageState extends State<CarnetPage> {
   Future<void> _anular() async {
     final g = _guardia;
     if (g == null) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        final esquema = Theme.of(ctx).colorScheme;
-        return AlertDialog(
-          icon: Icon(Icons.warning_amber, color: esquema.error, size: 40),
-          title: const Text('Anular y reemitir carnet'),
-          content: Text(
-            'Se anulará el carnet actual de ${g.nombre} y se emitirá uno '
-            'nuevo.\n\nEl carnet anterior (impreso o en foto) DEJA DE SERVIR: '
-            'su QR ya no se aceptará al pasar lista. Hay que entregarle al '
-            'guardia el carnet nuevo.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: esquema.error,
-                foregroundColor: esquema.onError,
-              ),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Anular y reemitir'),
-            ),
-          ],
-        );
-      },
+    final motivo = await pedirMotivoYConfirmar(
+      context,
+      titulo: 'Anular y reemitir carnet',
+      resumen:
+          'Se anulará el carnet actual de ${g.nombre} y se emitirá uno '
+          'nuevo.\n\nEl carnet anterior (impreso o en foto) DEJA DE SERVIR: '
+          'su QR ya no se aceptará al pasar lista. Hay que entregarle al '
+          'guardia el carnet nuevo.',
+      ayuda: 'Ejemplo: "carnet extraviado" o "carnet dañado".',
+      textoBoton: 'Anular y reemitir',
     );
-    if (ok != true || !mounted) return;
+    if (motivo == null || !mounted) return;
     setState(() => _ocupado = true);
     try {
-      await _servicio.anularCarnet(g.id);
-      await _cargar(); // nuevo código y nuevo QR
+      await _servicio.anularCarnet(g.id, motivo);
+      // Vuelve a llamar generar_qr_carnet: nuevo código y nuevo QR.
+      await _cargar();
       if (mounted && _error == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

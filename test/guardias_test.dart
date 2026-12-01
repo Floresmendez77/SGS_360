@@ -267,6 +267,27 @@ void main() {
     });
   });
 
+  group('anular carnet', () {
+    test('envía p_guardia_id y p_motivo sin espacios a los lados', () {
+      expect(paramsAnularCarnet(guardia, '  carnet extraviado  '), {
+        'p_guardia_id': guardia,
+        'p_motivo': 'carnet extraviado',
+      });
+    });
+
+    test('motivo de menos de 5 letras no se envía', () {
+      expect(
+        () => paramsAnularCarnet(guardia, 'robo'),
+        throwsA(isA<AvisoUsuario>()),
+      );
+      expect(
+        () => paramsAnularCarnet(guardia, '   abcd   '),
+        throwsA(isA<AvisoUsuario>()),
+      );
+      expect(paramsAnularCarnet(guardia, 'dañado')['p_motivo'], 'dañado');
+    });
+  });
+
   group('buscador', () {
     const g = GuardiaResumen(
       id: 'g',

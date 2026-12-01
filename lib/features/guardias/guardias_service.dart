@@ -6,15 +6,16 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../../core/supabase.dart';
+import '../rrhh/rrhh_service.dart' show validarMotivo;
 
 const bucketGuardias = 'guardias';
 
-/// Parámetro con el que se llama generar_qr_carnet / anular_carnet.
-/// OJO: su firma no está en el repositorio; se asume (p_guardia_id uuid),
-/// igual que las demás funciones de guardias. Si la base usa otro nombre,
-/// basta con cambiarlo aquí.
+/// Firmas confirmadas en la base:
+///   generar_qr_carnet(p_guardia_id uuid) -> text
+///   anular_carnet(p_guardia_id uuid, p_motivo text) -> void
 const paramGuardiaCarnet = 'p_guardia_id';
 
 class GuardiaResumen {
@@ -347,12 +348,24 @@ class GuardiasService {
     return texto;
   }
 
-  Future<void> anularCarnet(String guardiaId) =>
-      supabase.rpc('anular_carnet', params: {paramGuardiaCarnet: guardiaId});
+  /// Anula el carnet vigente (el QR anterior deja de servir). Después hay que
+  /// volver a llamar [generarQrCarnet] para mostrar el QR nuevo.
+  Future<void> anularCarnet(String guardiaId, String motivo) => supabase.rpc(
+    'anular_carnet',
+    params: paramsAnularCarnet(guardiaId, motivo),
+  );
 }
 
 /// Para mostrar el turno en un formulario a partir de "HH:MM:SS".
 ({int hora, int minuto}) partesHora(String hora) {
   final m = minutosDelDia(hora);
   return (hora: m ~/ 60, minuto: m % 60);
+}
+
+/// Parámetros de anular_carnet. El motivo debe tener al menos 5 letras
+/// (misma regla que dialogo_motivo.dart); se envía sin espacios a los lados.
+Map<String, dynamic> paramsAnularCarnet(String guardiaId, String motivo) {
+  final error = validarMotivo(motivo);
+  if (error != null) throw AvisoUsuario(error);
+  return {paramGuardiaCarnet: guardiaId, 'p_motivo': motivo.trim()};
 }
