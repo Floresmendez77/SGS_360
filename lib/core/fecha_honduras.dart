@@ -31,4 +31,31 @@ String horaHonduras(DateTime instante) {
   return '${_dos(t.hour)}:${_dos(t.minute)}';
 }
 
+/// Día de la semana en Honduras: 1 = lunes ... 7 = domingo.
+int diaSemanaHonduras([DateTime? ahora]) =>
+    aHoraHonduras(ahora ?? DateTime.now()).weekday;
+
+/// Recorta una hora de la base ("HH:mm:ss") a "HH:mm".
+String horaCorta(String hora) => hora.length >= 5 ? hora.substring(0, 5) : hora;
+
+/// Minutos desde la medianoche de un texto "HH:mm" o "HH:mm:ss".
+int minutosDelDia(String hora) {
+  final partes = hora.split(':');
+  final h = int.tryParse(partes[0]) ?? 0;
+  final m = partes.length > 1 ? int.tryParse(partes[1]) ?? 0 : 0;
+  return h * 60 + m;
+}
+
+/// Indica si `ahora` (en hora de Honduras) cae dentro del turno.
+/// Si la entrada es menor que la salida, es un turno del mismo día; si no,
+/// el turno cruza la medianoche. SOLO para mostrar: el servidor valida.
+bool estaEnTurno(String entrada, String salida, [DateTime? ahora]) {
+  final t = aHoraHonduras(ahora ?? DateTime.now());
+  final m = t.hour * 60 + t.minute;
+  final e = minutosDelDia(entrada);
+  final s = minutosDelDia(salida);
+  if (e < s) return m >= e && m < s;
+  return m >= e || m < s;
+}
+
 String _dos(int n) => n.toString().padLeft(2, '0');

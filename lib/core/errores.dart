@@ -17,6 +17,7 @@ class AvisoUsuario implements Exception {
 
 String mensajeDeError(Object error) {
   if (error is PostgrestException) return error.message;
+  if (error is StorageException) return error.message;
   if (error is AvisoUsuario) return error.mensaje;
   if (error is SocketException || error is TimeoutException) {
     return 'No se pudo conectar. Revisa tu internet e intenta de nuevo.';
