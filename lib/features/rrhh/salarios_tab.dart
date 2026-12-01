@@ -69,9 +69,9 @@ class _SalariosTabState extends State<SalariosTab>
       nombre: g.nombre,
     );
     if (ok != true || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Salario de ${g.nombre} guardado.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Salario de ${g.nombre} guardado.')));
     await _cargar();
   }
 
@@ -143,9 +143,8 @@ class _SalariosTabState extends State<SalariosTab>
         ),
         trailing: Text(
           sin ? '—' : formatoLempiras(s.salarioDiario),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: sin ? esquema.error : null,
-          ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: sin ? esquema.error : null),
         ),
         onTap: () => _abrir(g),
       ),
