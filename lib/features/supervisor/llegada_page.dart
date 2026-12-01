@@ -3,13 +3,12 @@
 // 3) enviar al servidor. La app NO valida distancia ni QR: el servidor decide
 // y su mensaje de error se muestra tal cual.
 // Al tener éxito, cierra la pantalla devolviendo el id de la visita.
-import 'dart:async';
-
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/errores.dart';
+import '../../core/ubicacion.dart';
 import 'ruta_service.dart';
 
 class LlegadaPage extends StatefulWidget {
@@ -51,39 +50,6 @@ class _LlegadaPageState extends State<LlegadaPage> {
 
   // ---------- Paso 1 ----------
 
-  Future<Position> _obtenerPosicion() async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      throw const AvisoUsuario('Activa el GPS (ubicación) del celular.');
-    }
-    var permiso = await Geolocator.checkPermission();
-    if (permiso == LocationPermission.denied) {
-      permiso = await Geolocator.requestPermission();
-    }
-    if (permiso == LocationPermission.denied) {
-      throw const AvisoUsuario(
-        'Sin permiso de ubicación no se puede registrar la llegada.',
-      );
-    }
-    if (permiso == LocationPermission.deniedForever) {
-      throw const AvisoUsuario(
-        'El permiso de ubicación está bloqueado. Actívalo en Ajustes del celular.',
-      );
-    }
-    try {
-      return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 25),
-        ),
-      );
-    } on TimeoutException {
-      throw const AvisoUsuario(
-        'No se pudo obtener la ubicación a tiempo. Sal a un lugar abierto e '
-        'intenta de nuevo.',
-      );
-    }
-  }
-
   Future<void> _tomarUbicacion() async {
     setState(() {
       _buscandoUbicacion = true;
@@ -92,13 +58,8 @@ class _LlegadaPageState extends State<LlegadaPage> {
       _errorEnvio = null;
     });
     try {
-      final pos = await _obtenerPosicion();
-      if (!mounted) return;
-      if (pos.isMocked) {
-        setState(() => _errorUbicacion = 'Se detectó ubicación falsa');
-      } else {
-        setState(() => _posicion = pos);
-      }
+      final pos = await obtenerPosicion(para: 'registrar la llegada');
+      if (mounted) setState(() => _posicion = pos);
     } catch (e) {
       if (mounted) setState(() => _errorUbicacion = mensajeDeError(e));
     } finally {
