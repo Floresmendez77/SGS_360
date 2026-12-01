@@ -73,8 +73,7 @@ void main() {
     final r = rutaEvidencia(
       empresaId: 'emp',
       uid: 'u1',
-      visitaId: 'v1',
-      asignacionId: 'a1',
+      base: 'v1_a1',
       momento: DateTime.fromMillisecondsSinceEpoch(1764590000000),
     );
     expect(r, 'emp/u1/v1_a1_1764590000000.jpg');

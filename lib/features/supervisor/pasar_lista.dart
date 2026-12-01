@@ -6,14 +6,12 @@
 // "En turno" y "Día libre" son SOLO para mostrar: el servidor valida todo y
 // sus errores se muestran tal cual, sin cambiar la lista.
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import 'escanear_carnet_page.dart';
+import 'foto_en_vivo.dart';
 import 'lista_service.dart';
-
-const _maxBytesFoto = 3 * 1024 * 1024;
 
 class PasarLista extends StatefulWidget {
   final String visitaId;
@@ -51,6 +49,9 @@ class PasarListaState extends State<PasarLista> {
     super.initState();
     recargar();
   }
+
+  /// Guardias en turno que faltan por marcar (solo para avisar).
+  int get sinMarcar => contarSinMarcar(_lista);
 
   /// Vuelve a leer la lista. Si falla, la lista anterior se queda igual.
   Future<void> recargar() async {
@@ -124,7 +125,7 @@ class PasarListaState extends State<PasarLista> {
       }
 
       // 2) Foto en vivo
-      final foto = await _tomarFoto();
+      final foto = await tomarFotoEnVivo();
       if (foto == null || !mounted) return false;
 
       // 3) Minutos de tardanza
@@ -169,31 +170,6 @@ class PasarListaState extends State<PasarLista> {
       );
       return true;
     });
-  }
-
-  /// Foto SOLO con la cámara, comprimida. Devuelve null si se cancela.
-  Future<Uint8List?> _tomarFoto() async {
-    final XFile? archivo;
-    try {
-      archivo = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        maxWidth: 1280,
-        imageQuality: 70,
-      );
-    } on PlatformException {
-      throw const AvisoUsuario(
-        'No se pudo abrir la cámara. Revisa el permiso de cámara en Ajustes '
-        'del celular.',
-      );
-    }
-    if (archivo == null) return null;
-    final bytes = await archivo.readAsBytes();
-    if (bytes.length >= _maxBytesFoto) {
-      throw const AvisoUsuario(
-        'La foto pesa demasiado (más de 3 MB). Tómala de nuevo.',
-      );
-    }
-    return bytes;
   }
 
   Future<int?> _pedirMinutos(GuardiaEnLista g) async {

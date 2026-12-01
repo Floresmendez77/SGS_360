@@ -27,16 +27,26 @@ String inicialesDe(String nombre) {
   return letras.isEmpty ? '?' : letras;
 }
 
-/// Ruta del archivo dentro del bucket 'evidencias' (sin el nombre del bucket).
+/// Ruta del archivo dentro del bucket 'evidencias' (sin el nombre del bucket):
+/// `<empresa_id>/<uid>/<base>_<ms>.jpg`
 String rutaEvidencia({
   required String empresaId,
   required String uid,
-  required String visitaId,
-  required String asignacionId,
+  required String base,
   required DateTime momento,
-}) =>
-    '$empresaId/$uid/${visitaId}_${asignacionId}_'
-    '${momento.millisecondsSinceEpoch}.jpg';
+}) => '$empresaId/$uid/${base}_${momento.millisecondsSinceEpoch}.jpg';
+
+/// Guardias que faltan por marcar: pendientes, en turno ahora y sin día
+/// libre (misma regla que usa el servidor, más los días libres). Solo para
+/// avisar; el servidor decide.
+int contarSinMarcar(List<GuardiaEnLista> lista, [DateTime? ahora]) => lista
+    .where(
+      (g) =>
+          g.estado == EstadoAsistencia.pendiente &&
+          g.enTurno(ahora) &&
+          !g.diaLibreHoy(ahora),
+    )
+    .length;
 
 class GuardiaEnLista {
   final String asignacionId;
@@ -141,11 +151,17 @@ class ListaService {
   Future<String> urlFotoGuardia(String fotoRuta) =>
       supabase.storage.from('guardias').createSignedUrl(fotoRuta, 3600);
 
-  /// Sube la foto en vivo al bucket 'evidencias' y devuelve la ruta guardada
-  /// (sin el nombre del bucket).
+  /// Sube la foto en vivo de un pase de lista. Devuelve la ruta guardada.
   Future<String> subirEvidencia({
     required String visitaId,
     required String asignacionId,
+    required Uint8List bytes,
+  }) => subirFotoEvidencia(base: '${visitaId}_$asignacionId', bytes: bytes);
+
+  /// Sube una foto al bucket 'evidencias' en la carpeta del usuario y
+  /// devuelve la ruta guardada (sin el nombre del bucket).
+  Future<String> subirFotoEvidencia({
+    required String base,
     required Uint8List bytes,
   }) async {
     final uid = supabase.auth.currentUser!.id;
@@ -157,8 +173,7 @@ class ListaService {
     final ruta = rutaEvidencia(
       empresaId: '${fila['empresa_id']}',
       uid: uid,
-      visitaId: visitaId,
-      asignacionId: asignacionId,
+      base: base,
       momento: DateTime.now(),
     );
     await supabase.storage

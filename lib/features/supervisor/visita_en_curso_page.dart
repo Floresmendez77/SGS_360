@@ -1,6 +1,6 @@
 // lib/features/supervisor/visita_en_curso_page.dart
 // Visita en curso: puesto, hora de llegada (del servidor, en hora de
-// Honduras), minutos transcurridos y el pase de lista.
+// Honduras), minutos transcurridos, pase de lista y novedades.
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../auth/boton_salir.dart';
+import 'novedad_page.dart';
+import 'novedades_service.dart';
 import 'pasar_lista.dart';
 import 'ruta_service.dart';
 
@@ -27,11 +29,15 @@ class VisitaEnCursoPage extends StatefulWidget {
 
 class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
   final _servicio = const RutaService();
+  final _novedadesServicio = const NovedadesService();
 
   Visita? _visita;
   String? _error;
   Timer? _reloj;
   final _lista = GlobalKey<PasarListaState>();
+
+  List<Novedad> _novedades = [];
+  String? _errorNovedades;
 
   @override
   void initState() {
@@ -54,9 +60,40 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
     try {
       final v = await _servicio.obtenerVisita(widget.visitaId);
       if (mounted) setState(() => _visita = v);
-      await _lista.currentState?.recargar();
+      await Future.wait([
+        ?_lista.currentState?.recargar(),
+        _cargarNovedades(),
+      ]);
     } catch (e) {
       if (mounted) setState(() => _error = mensajeDeError(e));
+    }
+  }
+
+  Future<void> _cargarNovedades() async {
+    try {
+      final n = await _novedadesServicio.listar(widget.visitaId);
+      if (mounted) {
+        setState(() {
+          _novedades = n;
+          _errorNovedades = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _errorNovedades = mensajeDeError(e));
+    }
+  }
+
+  Future<void> _registrarNovedad() async {
+    final guardada = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => NovedadPage(visitaId: widget.visitaId),
+      ),
+    );
+    if (guardada == true && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Novedad registrada.')));
+      await _cargarNovedades();
     }
   }
 
@@ -114,7 +151,57 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
         if (v.enCurso) ...[
           const SizedBox(height: 16),
           PasarLista(key: _lista, visitaId: v.id, puestoId: v.puestoId),
+          const SizedBox(height: 24),
+          _seccionNovedades(context),
         ],
+      ],
+    );
+  }
+
+  Widget _seccionNovedades(BuildContext context) {
+    final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Novedades', style: tema.textTheme.titleLarge),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _registrarNovedad,
+          icon: const Icon(Icons.edit_note),
+          label: const Text('Registrar novedad'),
+        ),
+        const SizedBox(height: 8),
+        if (_errorNovedades != null)
+          Text(_errorNovedades!, style: TextStyle(color: esquema.error))
+        else if (_novedades.isEmpty)
+          const Text('Sin novedades en esta visita.'),
+        for (final n in _novedades)
+          Card(
+            color: n.grave ? esquema.errorContainer : null,
+            child: ListTile(
+              leading: Icon(
+                n.grave ? Icons.warning_amber : Icons.notes,
+                color: n.grave ? esquema.onErrorContainer : null,
+              ),
+              title: Text(
+                n.texto,
+                style: n.grave
+                    ? TextStyle(color: esquema.onErrorContainer)
+                    : null,
+              ),
+              subtitle: Text(
+                [
+                  if (n.momento != null) horaHonduras(n.momento!),
+                  if (n.grave) 'Grave',
+                  if (n.conFoto) 'Con foto',
+                ].join(' · '),
+                style: n.grave
+                    ? TextStyle(color: esquema.onErrorContainer)
+                    : null,
+              ),
+            ),
+          ),
       ],
     );
   }
