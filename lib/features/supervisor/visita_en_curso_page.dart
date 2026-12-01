@@ -1,12 +1,14 @@
 // lib/features/supervisor/visita_en_curso_page.dart
 // Visita en curso: puesto, hora de llegada (del servidor, en hora de
-// Honduras), minutos transcurridos, pase de lista y novedades.
+// Honduras), minutos transcurridos, pase de lista, novedades y
+// "Terminar visita" (el servidor decide si queda completa o incompleta).
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/ubicacion.dart';
 import '../auth/boton_salir.dart';
 import 'novedad_page.dart';
 import 'novedades_service.dart';
@@ -38,6 +40,11 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
 
   List<Novedad> _novedades = [];
   String? _errorNovedades;
+
+  String? _progresoTerminar; // no nulo mientras se termina la visita
+  String? _errorTerminar;
+
+  bool get _terminando => _progresoTerminar != null;
 
   @override
   void initState() {
@@ -97,8 +104,143 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
     }
   }
 
+  // ---------- Terminar visita ----------
+
+  Future<void> _terminar() async {
+    // Aviso previo con el conteo de la app; quien decide es el servidor.
+    final faltan = _lista.currentState?.sinMarcar ?? 0;
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Terminar visita'),
+        content: Text(
+          faltan > 0
+              ? 'Faltan $faltan guardia(s) en turno por marcar. El servidor no '
+                    'permite terminar la visita hasta marcarlos.\n\n'
+                    '¿Intentar terminar de todos modos?'
+              : 'Se tomará tu ubicación actual para registrar la salida.\n\n'
+                    '¿Terminar la visita?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Terminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    setState(() {
+      _progresoTerminar = 'Obteniendo ubicación…';
+      _errorTerminar = null;
+    });
+    try {
+      final pos = await obtenerPosicion(para: 'terminar la visita');
+      if (!mounted) return;
+      setState(() => _progresoTerminar = 'Terminando visita…');
+      await _servicio.terminarVisita(
+        visitaId: widget.visitaId,
+        latitud: pos.latitude,
+        longitud: pos.longitude,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorTerminar = mensajeDeError(e);
+          _progresoTerminar = null;
+        });
+        // Por si el error fue por guardias sin marcar: actualizar la lista.
+        await _lista.currentState?.recargar();
+      }
+      return;
+    }
+
+    // La visita ya terminó en el servidor: leer y mostrar el estado real.
+    if (!mounted) return;
+    setState(() => _progresoTerminar = 'Leyendo resultado…');
+    ResultadoVisita? resultado;
+    try {
+      resultado = await _servicio.resultadoVisita(widget.visitaId);
+    } catch (_) {
+      resultado = null; // se avisa abajo; la visita ya quedó terminada
+    }
+    if (!mounted) return;
+    setState(() => _progresoTerminar = null);
+    await _mostrarResultado(resultado);
+    if (mounted) Navigator.of(context).pop(); // la ruta se recarga al volver
+  }
+
+  Future<void> _mostrarResultado(ResultadoVisita? r) {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        final esquema = Theme.of(context).colorScheme;
+        final List<Widget> cuerpo;
+        if (r == null) {
+          cuerpo = const [
+            Text(
+              'La visita se terminó, pero no se pudo leer el resultado. '
+              'Revisa tu internet; lo verás en la ruta del día.',
+            ),
+          ];
+        } else {
+          cuerpo = [
+            for (final d in r.detalles)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      d.cumple ? Icons.check_circle : Icons.cancel,
+                      color: d.cumple ? esquema.primary : esquema.error,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(d.texto)),
+                  ],
+                ),
+              ),
+            if (r.detalles.isEmpty) const Text('Sin datos de permanencia.'),
+          ];
+        }
+        return AlertDialog(
+          icon: Icon(
+            r == null
+                ? Icons.info_outline
+                : r.completa
+                ? Icons.verified
+                : Icons.warning_amber,
+            color: r == null || r.completa ? esquema.primary : esquema.error,
+          ),
+          title: Text(r?.titulo ?? 'Visita terminada'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: cuerpo,
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Volver a la ruta'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // ---------- Interfaz ----------
+
   @override
   Widget build(BuildContext context) {
+    final enCurso = _visita?.enCurso ?? false;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Visita en curso'),
@@ -109,6 +251,47 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [_contenido(context)],
+        ),
+      ),
+      bottomNavigationBar: enCurso ? _barraTerminar(context) : null,
+    );
+  }
+
+  Widget _barraTerminar(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_errorTerminar != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: esquema.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _errorTerminar!,
+                  style: TextStyle(color: esquema.onErrorContainer),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (_terminando) ...[
+              const LinearProgressIndicator(),
+              const SizedBox(height: 4),
+              Text(_progresoTerminar!, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+            ],
+            FilledButton.icon(
+              onPressed: _terminando ? null : _terminar,
+              icon: const Icon(Icons.logout),
+              label: const Text('Terminar visita'),
+            ),
+          ],
         ),
       ),
     );
@@ -167,7 +350,7 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
         Text('Novedades', style: tema.textTheme.titleLarge),
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: _registrarNovedad,
+          onPressed: _terminando ? null : _registrarNovedad,
           icon: const Icon(Icons.edit_note),
           label: const Text('Registrar novedad'),
         ),

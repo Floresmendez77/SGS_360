@@ -49,6 +49,61 @@ class Visita {
   bool get enCurso => estado == 'en_curso';
 }
 
+/// Resultado de una visita terminada, leído de la base. El servidor decide el
+/// estado; la app solo explica comparando con los límites del puesto.
+class ResultadoVisita {
+  final String estado; // 'completa' | 'incompleta' | ...
+  final int? minutosPermanencia;
+  final int? tiempoMinimoMinutos;
+  final double? distanciaSalidaMetros;
+  final double? radioMetros;
+
+  const ResultadoVisita({
+    required this.estado,
+    required this.minutosPermanencia,
+    required this.tiempoMinimoMinutos,
+    required this.distanciaSalidaMetros,
+    required this.radioMetros,
+  });
+
+  bool get completa => estado == 'completa';
+
+  String get titulo => switch (estado) {
+    'completa' => 'Visita completa',
+    'incompleta' => 'Visita INCOMPLETA',
+    'en_curso' => 'La visita sigue en curso',
+    _ => 'Visita: $estado',
+  };
+
+  /// Líneas de detalle con datos existentes. `cumple` es false cuando el dato
+  /// supera el límite del puesto (posible motivo de visita incompleta).
+  List<({String texto, bool cumple})> get detalles {
+    final lineas = <({String texto, bool cumple})>[];
+    final min = minutosPermanencia;
+    if (min != null) {
+      final minimo = tiempoMinimoMinutos;
+      lineas.add((
+        texto: minimo == null
+            ? 'Estuviste $min min'
+            : 'Estuviste $min min (mínimo $minimo)',
+        cumple: minimo == null || min >= minimo,
+      ));
+    }
+    final dist = distanciaSalidaMetros;
+    if (dist != null) {
+      final radio = radioMetros;
+      lineas.add((
+        texto: radio == null
+            ? 'Saliste a ${dist.round()} m del puesto'
+            : 'Saliste a ${dist.round()} m del puesto '
+                  '(máximo ${radio.round()} m)',
+        cumple: radio == null || dist <= radio,
+      ));
+    }
+    return lineas;
+  }
+}
+
 class RutaService {
   const RutaService();
 
@@ -147,6 +202,45 @@ class RutaService {
       },
     );
     return '$id';
+  }
+
+  /// Termina la visita. El servidor valida guardias sin marcar, estadía y
+  /// distancia, y decide si queda completa o incompleta.
+  Future<void> terminarVisita({
+    required String visitaId,
+    required double latitud,
+    required double longitud,
+  }) async {
+    await supabase.rpc(
+      'terminar_visita',
+      params: {
+        'p_visita_id': visitaId,
+        'p_latitud': latitud,
+        'p_longitud': longitud,
+      },
+    );
+  }
+
+  /// Lee el estado real de la visita y los límites de su puesto.
+  Future<ResultadoVisita> resultadoVisita(String visitaId) async {
+    final v = await supabase
+        .from('visitas')
+        .select('estado, minutos_permanencia, distancia_salida_metros, puesto_id')
+        .eq('id', visitaId)
+        .single();
+    final p = await supabase
+        .from('puestos')
+        .select('tiempo_minimo_minutos, radio_metros')
+        .eq('id', v['puesto_id'] as String)
+        .maybeSingle();
+    return ResultadoVisita(
+      estado: '${v['estado']}',
+      minutosPermanencia: (v['minutos_permanencia'] as num?)?.toInt(),
+      tiempoMinimoMinutos: (p?['tiempo_minimo_minutos'] as num?)?.toInt(),
+      distanciaSalidaMetros: (v['distancia_salida_metros'] as num?)
+          ?.toDouble(),
+      radioMetros: (p?['radio_metros'] as num?)?.toDouble(),
+    );
   }
 
   Future<Visita> _armarVisita(Map<String, dynamic> f) async {
