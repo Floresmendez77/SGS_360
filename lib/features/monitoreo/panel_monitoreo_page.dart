@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import 'alertas_tab.dart';
+import 'visitas_tab.dart';
 
 class PanelMonitoreoPage extends StatefulWidget {
   final Perfil perfil;
@@ -61,7 +62,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
         body: TabBarView(
           children: [
             AlertasTab(pendientes: _pendientes),
-            const Center(child: Text('Visitas de hoy')),
+            const VisitasTab(),
           ],
         ),
       ),
