@@ -41,6 +41,22 @@ String momentoHonduras(DateTime instante, [DateTime? ahora]) {
   return mismoDia ? hora : '${_dos(t.day)}/${_dos(t.month)} $hora';
 }
 
+/// Suma (o resta, con negativo) días a una fecha "yyyy-MM-dd".
+String sumarDias(String fecha, int dias) {
+  final d = DateTime.parse(fecha);
+  return textoDeFecha(DateTime.utc(d.year, d.month, d.day + dias));
+}
+
+/// Fecha "yyyy-MM-dd" a partir de los campos año/mes/día de un DateTime
+/// (por ejemplo, el que devuelve el selector de fecha).
+String textoDeFecha(DateTime d) => '${d.year}-${_dos(d.month)}-${_dos(d.day)}';
+
+/// "yyyy-MM-dd" → "dd/MM/yyyy" para mostrar.
+String fechaCorta(String fecha) {
+  final p = fecha.split('-');
+  return p.length == 3 ? '${p[2]}/${p[1]}/${p[0]}' : fecha;
+}
+
 /// Día de la semana en Honduras: 1 = lunes ... 7 = domingo.
 int diaSemanaHonduras([DateTime? ahora]) =>
     aHoraHonduras(ahora ?? DateTime.now()).weekday;
