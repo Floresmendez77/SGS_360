@@ -1,6 +1,6 @@
 // lib/features/panel/panel_construccion_page.dart
 // Pantalla provisional para los roles que aún no tienen panel
-// (jefe_regional, monitoreo, jefe_operaciones, gerencia, rrhh).
+// (jefe_regional, gerencia, rrhh).
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';

@@ -9,6 +9,7 @@ import 'core/errores.dart';
 import 'core/supabase.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/login_page.dart';
+import 'features/monitoreo/panel_monitoreo_page.dart';
 import 'features/panel/panel_construccion_page.dart';
 import 'features/supervisor/ruta_page.dart';
 
@@ -94,9 +95,11 @@ class _InicioState extends State<_Inicio> {
   Widget build(BuildContext context) {
     final perfil = _perfil;
     if (perfil != null) {
-      return perfil.rol == 'supervisor'
-          ? RutaPage(perfil: perfil)
-          : PanelConstruccionPage(perfil: perfil);
+      return switch (perfil.rol) {
+        'supervisor' => RutaPage(perfil: perfil),
+        'monitoreo' || 'jefe_operaciones' => PanelMonitoreoPage(perfil: perfil),
+        _ => PanelConstruccionPage(perfil: perfil),
+      };
     }
     return Scaffold(
       body: Center(
