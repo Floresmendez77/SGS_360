@@ -1,9 +1,12 @@
 // lib/features/monitoreo/panel_monitoreo_page.dart
-// Panel de monitoreo (roles monitoreo y jefe_operaciones, misma vista).
+// Panel de monitoreo (roles monitoreo y jefe_operaciones, misma vista):
+// pestañas Alertas, Visitas de hoy y Guardias.
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
+import '../auth/titulo_panel.dart';
+import '../guardias/guardias_tab.dart';
 import 'alertas_tab.dart';
 import 'detalle_visita_page.dart';
 import 'visitas_tab.dart';
@@ -29,19 +32,10 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Monitoreo'),
-              Text(
-                widget.perfil.nombreCompleto,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
+          title: TituloPanel(seccion: 'Monitoreo', perfil: widget.perfil),
           actions: const [BotonSalir()],
           bottom: TabBar(
             tabs: [
@@ -57,6 +51,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                 ),
               ),
               const Tab(text: 'Visitas de hoy'),
+              const Tab(text: 'Guardias'),
             ],
           ),
         ),
@@ -70,6 +65,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                 ),
               ),
             ),
+            const GuardiasTab(),
           ],
         ),
       ),

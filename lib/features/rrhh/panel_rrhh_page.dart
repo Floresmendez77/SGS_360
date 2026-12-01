@@ -1,0 +1,75 @@
+// lib/features/rrhh/panel_rrhh_page.dart
+// Panel de RRHH: pestañas Tardanzas, Asistencias, Salarios, Planilla y
+// Guardias.
+import 'package:material_ui/material_ui.dart';
+
+import '../auth/auth_service.dart';
+import '../auth/boton_salir.dart';
+import '../auth/titulo_panel.dart';
+import '../guardias/guardias_tab.dart';
+import 'asistencias_tab.dart';
+import 'planilla_tab.dart';
+import 'salarios_tab.dart';
+import 'tardanzas_tab.dart';
+
+class PanelRrhhPage extends StatefulWidget {
+  final Perfil perfil;
+
+  const PanelRrhhPage({super.key, required this.perfil});
+
+  @override
+  State<PanelRrhhPage> createState() => _PanelRrhhPageState();
+}
+
+class _PanelRrhhPageState extends State<PanelRrhhPage> {
+  final _pendientes = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _pendientes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 5,
+      child: Scaffold(
+        appBar: AppBar(
+          title: TituloPanel(seccion: 'RRHH', perfil: widget.perfil),
+          actions: const [BotonSalir()],
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _pendientes,
+                  builder: (context, n, _) => Badge(
+                    isLabelVisible: n > 0,
+                    label: Text('$n'),
+                    offset: const Offset(14, -6),
+                    child: const Text('Tardanzas'),
+                  ),
+                ),
+              ),
+              const Tab(text: 'Asistencias'),
+              const Tab(text: 'Salarios'),
+              const Tab(text: 'Planilla'),
+              const Tab(text: 'Guardias'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            TardanzasTab(pendientes: _pendientes),
+            const AsistenciasTab(),
+            const SalariosTab(),
+            const PlanillaTab(),
+            const GuardiasTab(),
+          ],
+        ),
+      ),
+    );
+  }
+}

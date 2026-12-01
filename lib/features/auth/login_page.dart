@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
+import '../../core/marca.dart';
 import 'auth_service.dart';
 
 class LoginPage extends StatefulWidget {
@@ -57,89 +58,120 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Icon(
-                    Icons.security,
-                    size: 72,
-                    color: tema.colorScheme.primary,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'SGS Controlador 360',
-                    textAlign: TextAlign.center,
-                    style: tema.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 32),
-                  TextField(
-                    controller: _codigoCtrl,
-                    textInputAction: TextInputAction.next,
-                    textCapitalization: TextCapitalization.characters,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Código de empleado',
-                      hintText: 'Ejemplo: SUP001',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _contrasenaCtrl,
-                    obscureText: !_verContrasena,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _cargando ? null : _entrar(),
-                    decoration: InputDecoration(
-                      labelText: 'Contraseña',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        tooltip: _verContrasena ? 'Ocultar' : 'Mostrar',
-                        icon: Icon(
-                          _verContrasena
-                              ? Icons.visibility_off
-                              : Icons.visibility,
-                        ),
-                        onPressed: () =>
-                            setState(() => _verContrasena = !_verContrasena),
+      body: DecoratedBox(
+        // Fondo limpio: degradado suave del azul de marca al fondo claro.
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.45],
+            colors: [esquema.primaryContainer, esquema.surface],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: LogoSgs(tamano: 140)),
+                    const SizedBox(height: 20),
+                    Text(
+                      'SGS Controlador 360',
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: esquema.primary,
                       ),
                     ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 4),
                     Text(
-                      _error!,
+                      'Security Guard Services',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: tema.colorScheme.error),
+                      style: tema.textTheme.bodyMedium?.copyWith(
+                        color: esquema.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: _formulario(tema),
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _cargando ? null : _entrar,
-                    child: _cargando
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Entrar'),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _formulario(ThemeData tema) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _codigoCtrl,
+          textInputAction: TextInputAction.next,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: const InputDecoration(
+            labelText: 'Código de empleado',
+            hintText: 'Ejemplo: SUP001',
+            prefixIcon: Icon(Icons.badge_outlined),
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _contrasenaCtrl,
+          obscureText: !_verContrasena,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _cargando ? null : _entrar(),
+          decoration: InputDecoration(
+            labelText: 'Contraseña',
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(
+              tooltip: _verContrasena ? 'Ocultar' : 'Mostrar',
+              icon: Icon(
+                _verContrasena ? Icons.visibility_off : Icons.visibility,
+              ),
+              onPressed: () => setState(() => _verContrasena = !_verContrasena),
+            ),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            _error!,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: tema.colorScheme.error),
+          ),
+        ],
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: _cargando ? null : _entrar,
+          child: _cargando
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Entrar'),
+        ),
+      ],
     );
   }
 }

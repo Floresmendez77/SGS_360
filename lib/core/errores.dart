@@ -16,11 +16,42 @@ class AvisoUsuario implements Exception {
 }
 
 String mensajeDeError(Object error) {
-  if (error is PostgrestException) return error.message;
-  if (error is StorageException) return error.message;
+  if (error is PostgrestException) {
+    return traducirErrorBase(error.code, error.message, '${error.details}');
+  }
+  if (error is StorageException) {
+    if (error.statusCode == '409') return 'Esa foto ya estaba subida.';
+    if (error.statusCode == '413') return 'La foto pesa demasiado.';
+    return error.message;
+  }
   if (error is AvisoUsuario) return error.mensaje;
   if (error is SocketException || error is TimeoutException) {
     return 'No se pudo conectar. Revisa tu internet e intenta de nuevo.';
   }
   return 'Ocurrió un error inesperado. Intenta de nuevo.';
+}
+
+/// Los mensajes propios del servidor (RAISE EXCEPTION en español) pasan tal
+/// cual. Solo se traducen los errores técnicos de Postgres en inglés.
+String traducirErrorBase(String? codigo, String mensaje, [String? detalles]) {
+  final todo = '$mensaje ${detalles ?? ''}'.toLowerCase();
+  switch (codigo) {
+    case '23505': // unique_violation
+      if (todo.contains('dni')) return 'Ya existe un guardia con ese DNI.';
+      if (todo.contains('codigo_carnet')) {
+        return 'Ya existe un guardia con ese código de carnet.';
+      }
+      return 'Ese registro ya existe.';
+    case '23514': // check_violation
+      if (todo.contains('dni')) return 'El DNI debe tener 13 dígitos.';
+      return 'Algún dato no cumple las reglas. Revisa el formulario.';
+    case '22P02': // invalid_text_representation
+    case '22007': // invalid_datetime_format
+      return 'Algún dato tiene un formato no válido.';
+    case '42501': // insufficient_privilege
+      if (mensaje.toLowerCase().startsWith('permission denied')) {
+        return 'No tienes permiso para hacer esto.';
+      }
+  }
+  return mensaje;
 }

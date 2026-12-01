@@ -3,6 +3,7 @@
 // vivo y novedades con su foto. Las fotos usan URL firmada de 60 s.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/tema.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../auth/boton_salir.dart';
@@ -94,7 +95,6 @@ class _DetalleVisitaPageState extends State<DetalleVisitaPage> {
   }
 
   Widget _datosVisita(BuildContext context, VisitaMonitoreo v) {
-    final esquema = Theme.of(context).colorScheme;
     Widget fila(String etiqueta, String valor) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -132,7 +132,9 @@ class _DetalleVisitaPageState extends State<DetalleVisitaPage> {
                       Icon(
                         d.cumple ? Icons.check_circle : Icons.cancel,
                         size: 18,
-                        color: d.cumple ? esquema.primary : esquema.error,
+                        color: d.cumple
+                            ? context.estados.ok
+                            : context.estados.alerta,
                       ),
                       const SizedBox(width: 6),
                       Expanded(child: Text(d.texto)),
@@ -147,11 +149,12 @@ class _DetalleVisitaPageState extends State<DetalleVisitaPage> {
 
   Widget _asistencia(BuildContext context, AsistenciaDetalle a) {
     final esquema = Theme.of(context).colorScheme;
+    final est = context.estados;
     final color = switch (a.estado) {
-      'asistio' => esquema.primary,
-      'tardo' => Colors.orange.shade800,
-      'no_asistio' => esquema.error,
-      _ => esquema.onSurfaceVariant,
+      'asistio' => est.ok,
+      'tardo' => est.tarde,
+      'no_asistio' => est.alerta,
+      _ => est.neutro,
     };
     return Card(
       child: Padding(

@@ -6,11 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/errores.dart';
+import 'core/marca.dart';
 import 'core/supabase.dart';
+import 'core/tema.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/login_page.dart';
+import 'features/gerencia/panel_gerencia_page.dart';
 import 'features/monitoreo/panel_monitoreo_page.dart';
 import 'features/panel/panel_construccion_page.dart';
+import 'features/rrhh/panel_rrhh_page.dart';
 import 'features/supervisor/ruta_page.dart';
 
 class SgsApp extends StatelessWidget {
@@ -21,10 +25,8 @@ class SgsApp extends StatelessWidget {
     return MaterialApp(
       title: 'SGS Controlador 360',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B3D91)),
-        useMaterial3: true,
-      ),
+      theme: temaClaro(),
+      darkTheme: temaOscuro(),
       home: const PuertaSesion(),
     );
   }
@@ -98,18 +100,29 @@ class _InicioState extends State<_Inicio> {
       return switch (perfil.rol) {
         'supervisor' => RutaPage(perfil: perfil),
         'monitoreo' || 'jefe_operaciones' => PanelMonitoreoPage(perfil: perfil),
+        'rrhh' => PanelRrhhPage(perfil: perfil),
+        'gerencia' => PanelGerenciaPage(perfil: perfil),
         _ => PanelConstruccionPage(perfil: perfil),
       };
     }
     return Scaffold(
       body: Center(
         child: _error == null
-            ? const CircularProgressIndicator()
-            : Padding(
+            ? const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LogoSgs(tamano: 120),
+                  SizedBox(height: 24),
+                  CircularProgressIndicator(),
+                ],
+              )
+            : SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const LogoSgs(tamano: 72),
+                    const SizedBox(height: 16),
                     const Text('No se pudo leer tu perfil.'),
                     const SizedBox(height: 8),
                     Text(_error!, textAlign: TextAlign.center),
