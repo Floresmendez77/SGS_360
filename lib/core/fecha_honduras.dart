@@ -31,6 +31,16 @@ String horaHonduras(DateTime instante) {
   return '${_dos(t.hour)}:${_dos(t.minute)}';
 }
 
+/// "HH:mm" si el instante es del día de hoy en Honduras; si no, "dd/MM HH:mm".
+String momentoHonduras(DateTime instante, [DateTime? ahora]) {
+  final t = aHoraHonduras(instante);
+  final hora = '${_dos(t.hour)}:${_dos(t.minute)}';
+  final hoy = aHoraHonduras(ahora ?? DateTime.now());
+  final mismoDia =
+      t.year == hoy.year && t.month == hoy.month && t.day == hoy.day;
+  return mismoDia ? hora : '${_dos(t.day)}/${_dos(t.month)} $hora';
+}
+
 /// Día de la semana en Honduras: 1 = lunes ... 7 = domingo.
 int diaSemanaHonduras([DateTime? ahora]) =>
     aHoraHonduras(ahora ?? DateTime.now()).weekday;
