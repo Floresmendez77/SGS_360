@@ -20,6 +20,7 @@ IconData iconoTipoAlerta(String tipo) => switch (tipo) {
   'salida_fuera_radio' => Icons.wrong_location_outlined,
   'sin_guardia_en_turno' => Icons.no_accounts,
   'novedad_grave' => Icons.warning_amber,
+  'dotacion_baja' => Icons.group_remove,
   _ => Icons.notifications_outlined,
 };
 

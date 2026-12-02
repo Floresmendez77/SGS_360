@@ -12,6 +12,7 @@ import '../supervisor/ruta_service.dart';
 
 const tiposAlerta = [
   'novedad_grave',
+  'dotacion_baja',
   'salida_fuera_radio',
   'guardia_ausente',
   'sin_guardia_en_turno',
@@ -28,6 +29,7 @@ String nombreTipoAlerta(String tipo) => switch (tipo) {
   'salida_fuera_radio' => 'Salida fuera del radio',
   'sin_guardia_en_turno' => 'Sin guardia en turno',
   'novedad_grave' => 'Novedad grave',
+  'dotacion_baja' => 'Dotación baja',
   _ => tipo,
 };
 

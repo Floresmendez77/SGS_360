@@ -1,11 +1,12 @@
 // lib/features/rrhh/panel_rrhh_page.dart
-// Panel de RRHH: pestañas Tardanzas, Asistencias, Salarios, Planilla y
-// Guardias.
+// Panel de RRHH: pestañas Tardanzas, Faltistas, Asistencias, Salarios,
+// Planilla y Guardias.
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
+import '../dotacion/faltistas_tab.dart';
 import '../guardias/guardias_tab.dart';
 import 'asistencias_tab.dart';
 import 'planilla_tab.dart';
@@ -33,7 +34,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'RRHH', perfil: widget.perfil),
@@ -53,6 +54,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
                   ),
                 ),
               ),
+              const Tab(text: 'Faltistas'),
               const Tab(text: 'Asistencias'),
               const Tab(text: 'Salarios'),
               const Tab(text: 'Planilla'),
@@ -63,6 +65,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
         body: TabBarView(
           children: [
             TardanzasTab(pendientes: _pendientes),
+            const FaltistasTab(),
             const AsistenciasTab(),
             const SalariosTab(),
             const PlanillaTab(),
