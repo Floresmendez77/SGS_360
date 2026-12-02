@@ -1,6 +1,8 @@
 // lib/features/monitoreo/panel_monitoreo_page.dart
 // Panel de monitoreo (roles monitoreo y jefe_operaciones, misma vista):
-// pestañas Alertas, Dotación, Visitas de hoy y Guardias.
+// pestañas Alertas, Dotación, Supervisores, Rondas, Reportes de jefes,
+// Visitas de hoy y Guardias. En la barra: Mapa y, para jefe_operaciones,
+// Faltas del período.
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
@@ -8,7 +10,12 @@ import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../dotacion/dotacion_service.dart' show puedeFijarDotacion;
 import '../dotacion/dotacion_tab.dart';
+import '../faltas/faltas_periodo_page.dart';
 import '../guardias/guardias_tab.dart';
+import '../mapa/mapa_page.dart';
+import '../reportes/reportes_jefes_tab.dart';
+import '../rondas/rondas_tab.dart';
+import '../supervisores/supervisores_tab.dart';
 import 'alertas_tab.dart';
 import 'detalle_visita_page.dart';
 import 'visitas_tab.dart';
@@ -34,11 +41,28 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 4,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Monitoreo', perfil: widget.perfil),
-          actions: const [BotonSalir()],
+          actions: [
+            IconButton(
+              tooltip: 'Mapa',
+              icon: const Icon(Icons.map_outlined),
+              onPressed: () => Navigator.of(
+                context,
+              ).push<void>(MaterialPageRoute(builder: (_) => const MapaPage())),
+            ),
+            if (widget.perfil.rol == 'jefe_operaciones')
+              IconButton(
+                tooltip: 'Faltas del período',
+                icon: const Icon(Icons.event_busy),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const FaltasPeriodoPage()),
+                ),
+              ),
+            const BotonSalir(),
+          ],
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
@@ -55,6 +79,9 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                 ),
               ),
               const Tab(text: 'Dotación'),
+              const Tab(text: 'Supervisores'),
+              const Tab(text: 'Rondas'),
+              const Tab(text: 'Reportes de jefes'),
               const Tab(text: 'Visitas de hoy'),
               const Tab(text: 'Guardias'),
             ],
@@ -64,6 +91,9 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
           children: [
             AlertasTab(pendientes: _pendientes),
             DotacionTab(puedeFijar: puedeFijarDotacion(widget.perfil.rol)),
+            const SupervisoresTab(),
+            const RondasTab(),
+            const ReportesJefesTab(),
             VisitasTab(
               alTocar: (v) => Navigator.of(context).push(
                 MaterialPageRoute<void>(

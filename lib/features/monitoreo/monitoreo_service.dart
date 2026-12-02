@@ -17,25 +17,37 @@ const tiposAlerta = [
   'guardia_ausente',
   'sin_guardia_en_turno',
   'guardia_tarde',
+  'supervisor_tarde',
   'presente_sin_carnet',
   'visita_corta',
+  'ronda_incompleta',
+  'reporte_jefe',
 ];
 
 String nombreTipoAlerta(String tipo) => switch (tipo) {
   'guardia_ausente' => 'Guardia ausente',
   'presente_sin_carnet' => 'Sin carnet',
   'guardia_tarde' => 'Guardia tarde',
+  'supervisor_tarde' => 'Supervisor tarde',
   'visita_corta' => 'Visita corta',
   'salida_fuera_radio' => 'Salida fuera del radio',
   'sin_guardia_en_turno' => 'Sin guardia en turno',
   'novedad_grave' => 'Novedad grave',
   'dotacion_baja' => 'Dotación baja',
+  'ronda_incompleta' => 'Ronda incompleta',
+  'reporte_jefe' => 'Reporte de jefe',
   _ => tipo,
 };
 
 /// Tipos que se muestran en rojo.
 bool esAlertaRoja(String tipo) =>
-    tipo == 'novedad_grave' || tipo == 'salida_fuera_radio';
+    tipo == 'novedad_grave' ||
+    tipo == 'salida_fuera_radio' ||
+    tipo == 'reporte_jefe';
+
+/// Tipos de alerta cuyo responsable es un jefe regional.
+bool esAlertaDeJefe(String tipo) =>
+    tipo == 'ronda_incompleta' || tipo == 'reporte_jefe';
 
 class Alerta {
   final String id;

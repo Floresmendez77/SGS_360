@@ -1,7 +1,8 @@
 // lib/features/gerencia/panel_gerencia_page.dart
-// Panel de Gerencia: pestaña Dotación (tarjeta con puestos completos /
-// incompletos de hoy), Planilla en lectura (sin cerrar y sin Salarios) y
-// Llamados de atención en lectura.
+// Panel de Gerencia: pestaña Hoy (tarjetas de faltantes de hoy, dotación
+// completa / incompleta, cumplimiento de supervisores y rondas de jefes
+// regionales), Planilla en lectura (sin cerrar y sin Salarios) y
+// Llamados de atención en lectura. En la barra: Mapa y Faltas del período.
 // El servidor también debe negar fijar_salario y cerrar_planilla a este
 // rol; la app solo no ofrece esas acciones.
 import 'package:material_ui/material_ui.dart';
@@ -10,8 +11,13 @@ import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../dotacion/resumen_dotacion_card.dart';
+import '../faltas/faltantes_card.dart';
+import '../faltas/faltas_periodo_page.dart';
 import '../llamados/llamados_tab.dart';
+import '../mapa/mapa_page.dart';
+import '../rondas/rondas_jefes_card.dart';
 import '../rrhh/planilla_tab.dart';
+import '../supervisores/cumplimiento_card.dart';
 
 class PanelGerenciaPage extends StatelessWidget {
   final Perfil perfil;
@@ -25,12 +31,28 @@ class PanelGerenciaPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Gerencia', perfil: perfil),
-          actions: const [BotonSalir()],
+          actions: [
+            IconButton(
+              tooltip: 'Mapa',
+              icon: const Icon(Icons.map_outlined),
+              onPressed: () => Navigator.of(
+                context,
+              ).push<void>(MaterialPageRoute(builder: (_) => const MapaPage())),
+            ),
+            IconButton(
+              tooltip: 'Faltas del período',
+              icon: const Icon(Icons.event_busy),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const FaltasPeriodoPage()),
+              ),
+            ),
+            const BotonSalir(),
+          ],
           bottom: const TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(text: 'Dotación'),
+              Tab(text: 'Hoy'),
               Tab(text: 'Planilla'),
               Tab(text: 'Llamados'),
             ],
@@ -40,7 +62,12 @@ class PanelGerenciaPage extends StatelessWidget {
           children: [
             ListView(
               padding: const EdgeInsets.all(12),
-              children: const [ResumenDotacionCard()],
+              children: const [
+                FaltantesCard(),
+                ResumenDotacionCard(),
+                CumplimientoSupervisoresCard(),
+                RondasJefesCard(),
+              ],
             ),
             const PlanillaTab(soloLectura: true),
             const LlamadosTab(),

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../../core/tema.dart';
+import '../reportes/reportes_jefes_tab.dart' show ReportesDelDiaPage;
 import 'comunes.dart';
 import 'monitoreo_service.dart';
 
@@ -16,11 +17,14 @@ IconData iconoTipoAlerta(String tipo) => switch (tipo) {
   'guardia_ausente' => Icons.person_off,
   'presente_sin_carnet' => Icons.badge_outlined,
   'guardia_tarde' => Icons.schedule,
+  'supervisor_tarde' => Icons.directions_run,
   'visita_corta' => Icons.timer_off_outlined,
   'salida_fuera_radio' => Icons.wrong_location_outlined,
   'sin_guardia_en_turno' => Icons.no_accounts,
   'novedad_grave' => Icons.warning_amber,
   'dotacion_baja' => Icons.group_remove,
+  'ronda_incompleta' => Icons.share_location,
+  'reporte_jefe' => Icons.campaign_outlined,
   _ => Icons.notifications_outlined,
 };
 
@@ -210,70 +214,93 @@ class _AlertasTabState extends State<AlertasTab>
               ? BorderSide.none
               : BorderSide(color: color, width: 1.5),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                backgroundColor: color.withValues(alpha: 0.12),
-                foregroundColor: color,
-                child: Icon(iconoTipoAlerta(a.tipo)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            nombreTipoAlerta(a.tipo),
-                            style: tema.textTheme.labelLarge?.copyWith(
-                              color: color,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: a.tipo == 'reporte_jefe' ? () => _abrirReportes(a) : null,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  backgroundColor: color.withValues(alpha: 0.12),
+                  foregroundColor: color,
+                  child: Icon(iconoTipoAlerta(a.tipo)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              nombreTipoAlerta(a.tipo),
+                              style: tema.textTheme.labelLarge?.copyWith(
+                                color: color,
+                              ),
                             ),
                           ),
-                        ),
-                        Text(momentoHonduras(a.creadoEn)),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(a.mensaje, style: tema.textTheme.bodyLarge),
-                    const SizedBox(height: 4),
-                    Text('Puesto: ${a.puesto}'),
-                    Text('Supervisor: ${a.supervisor}'),
-                    if (a.atendida)
-                      Text(
-                        a.atendidaEn == null
-                            ? 'Atendida'
-                            : 'Atendida a las ${momentoHonduras(a.atendidaEn!)}',
-                        style: TextStyle(color: esquema.primary),
-                      )
-                    else
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton.tonal(
-                          onPressed: _atendiendo != null
-                              ? null
-                              : () => _atender(a),
-                          child: atendiendo
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Atender'),
-                        ),
+                          Text(momentoHonduras(a.creadoEn)),
+                        ],
                       ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(a.mensaje, style: tema.textTheme.bodyLarge),
+                      const SizedBox(height: 4),
+                      Text('Puesto: ${a.puesto}'),
+                      Text(
+                        esAlertaDeJefe(a.tipo)
+                            ? 'Jefe regional: ${a.supervisor}'
+                            : 'Supervisor: ${a.supervisor}',
+                      ),
+                      if (a.tipo == 'reporte_jefe')
+                        Text(
+                          'Toca para ver los reportes de ese día.',
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: esquema.primary,
+                          ),
+                        ),
+                      if (a.atendida)
+                        Text(
+                          a.atendidaEn == null
+                              ? 'Atendida'
+                              : 'Atendida a las ${momentoHonduras(a.atendidaEn!)}',
+                          style: TextStyle(color: esquema.primary),
+                        )
+                      else
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.tonal(
+                            onPressed: _atendiendo != null
+                                ? null
+                                : () => _atender(a),
+                            child: atendiendo
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Atender'),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _abrirReportes(Alerta a) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ReportesDelDiaPage(fecha: hoyHonduras(a.creadoEn)),
       ),
     );
   }

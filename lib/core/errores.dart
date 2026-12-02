@@ -62,6 +62,13 @@ String traducirErrorBase(String? codigo, String mensaje, [String? detalles]) {
     case 'PGRST202': // función no encontrada (PostgREST)
       return 'El servidor todavía no tiene esta función. '
           'Avisa al administrador.';
+    case 'PGRST203': // dos versiones de la misma función
+      return 'El servidor tiene dos versiones de esta función. '
+          'Avisa al administrador.';
+    case '22003': // numeric_value_out_of_range
+      return 'Algún número está fuera del rango permitido.';
+    case '22008': // datetime_field_overflow
+      return 'La fecha o la hora no es válida.';
     case '22P02': // invalid_text_representation
     case '22007': // invalid_datetime_format
       return 'Algún dato tiene un formato no válido.';

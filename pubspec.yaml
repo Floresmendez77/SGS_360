@@ -42,7 +42,9 @@ dependencies:
   uuid: ^4.6.0
   qr_flutter: ^4.1.0
   share_plus: ^13.3.1
-
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  pdf: ^3.13.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

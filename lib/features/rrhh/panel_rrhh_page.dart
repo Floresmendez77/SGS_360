@@ -1,13 +1,15 @@
 // lib/features/rrhh/panel_rrhh_page.dart
 // Panel de RRHH: pestañas Tardanzas, Faltistas, Asistencias, Salarios,
-// Planilla y Guardias.
+// Planilla, Guardias y Supervisores. En la barra: Faltas del período.
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../dotacion/faltistas_tab.dart';
+import '../faltas/faltas_periodo_page.dart';
 import '../guardias/guardias_tab.dart';
+import '../supervisores/puntualidad_tab.dart';
 import 'asistencias_tab.dart';
 import 'planilla_tab.dart';
 import 'salarios_tab.dart';
@@ -34,11 +36,20 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'RRHH', perfil: widget.perfil),
-          actions: const [BotonSalir()],
+          actions: [
+            IconButton(
+              tooltip: 'Faltas del período',
+              icon: const Icon(Icons.event_busy),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const FaltasPeriodoPage()),
+              ),
+            ),
+            const BotonSalir(),
+          ],
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
@@ -59,6 +70,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
               const Tab(text: 'Salarios'),
               const Tab(text: 'Planilla'),
               const Tab(text: 'Guardias'),
+              const Tab(text: 'Supervisores'),
             ],
           ),
         ),
@@ -70,6 +82,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
             const SalariosTab(),
             const PlanillaTab(),
             GuardiasTab(rol: widget.perfil.rol),
+            const PuntualidadTab(),
           ],
         ),
       ),
