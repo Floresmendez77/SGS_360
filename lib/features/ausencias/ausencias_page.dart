@@ -15,7 +15,14 @@ import 'registrar_ausencia_page.dart';
 class AusenciasPage extends StatefulWidget {
   final bool puedeEditar;
 
-  const AusenciasPage({super.key, this.puedeEditar = false});
+  /// Sin AppBar (para ponerla dentro de una pestaña).
+  final bool embebida;
+
+  const AusenciasPage({
+    super.key,
+    this.puedeEditar = false,
+    this.embebida = false,
+  });
 
   @override
   State<AusenciasPage> createState() => _AusenciasPageState();
@@ -93,7 +100,7 @@ class _AusenciasPageState extends State<AusenciasPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ausencias')),
+      appBar: widget.embebida ? null : AppBar(title: const Text('Ausencias')),
       floatingActionButton: widget.puedeEditar
           ? FloatingActionButton.extended(
               onPressed: _registrar,

@@ -1,5 +1,6 @@
 // lib/features/gerencia/panel_gerencia_page.dart
-// Panel de Gerencia: pestaña Hoy (tarjetas de faltantes de hoy, dotación
+// Panel de Gerencia: pestaña Hoy (tarjetas de faltantes de hoy, bajas del
+// mes (abre la pantalla de Bajas), dotación
 // completa / incompleta, cumplimiento de supervisores y rondas de jefes
 // regionales), Planilla en lectura (sin cerrar y sin Salarios) y
 // Llamados de atención en lectura. En la barra: Mapa, Faltas del período y
@@ -12,6 +13,7 @@ import '../ausencias/ausencias_page.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
+import '../bajas/bajas_mes_card.dart';
 import '../dotacion/resumen_dotacion_card.dart';
 import '../faltas/faltantes_card.dart';
 import '../faltas/faltas_periodo_page.dart';
@@ -73,6 +75,7 @@ class PanelGerenciaPage extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               children: const [
                 FaltantesCard(),
+                BajasMesCard(),
                 ResumenDotacionCard(),
                 CumplimientoSupervisoresCard(),
                 RondasJefesCard(),

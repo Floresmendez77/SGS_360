@@ -1,6 +1,6 @@
 // lib/features/ausencias/ausencias_service.dart
-// Ausencias justificadas: incapacidades, permisos y vacaciones (migración
-// 010).
+// Ausencias justificadas: incapacidades, permisos, vacaciones (migración
+// 010) y duelo (migración 011).
 // - registrar_ausencia / anular_ausencia: solo rrhh.
 // - ausencias_listar: rrhh, gerencia, jefe_operaciones y monitoreo. Por
 //   defecto el servidor trae desde 30 días atrás hasta 60 días adelante.
@@ -15,25 +15,30 @@ const tiposAusencia = [
   'permiso_con_goce',
   'permiso_sin_goce',
   'vacaciones',
+  'duelo',
 ];
 
 const minCaracteresMotivo = 5;
 const maxCaracteresMotivo = 500;
 const maxDiasAusencia = 180;
 
+/// Duelo (fallecimiento de familiar, con goce): máximo 10 días.
+const maxDiasDuelo = 10;
+
 String nombreTipoAusencia(String tipo) => switch (tipo) {
   'incapacidad' => 'Incapacidad',
   'permiso_con_goce' => 'Permiso con goce',
   'permiso_sin_goce' => 'Permiso sin goce',
   'vacaciones' => 'Vacaciones',
+  'duelo' => 'Duelo',
   _ => tipo,
 };
 
 /// Tono del chip; la pantalla lo traduce a colores.
-enum TonoAusencia { azul, verde, naranja, morado }
+enum TonoAusencia { azul, verde, naranja, morado, grisOscuro }
 
 /// Chip: azul Incapacidad, verde Permiso con goce, naranja Permiso sin
-/// goce, morado Vacaciones.
+/// goce, morado Vacaciones, gris oscuro Duelo.
 ({String texto, TonoAusencia tono}) chipTipoAusencia(
   String tipo,
 ) => switch (tipo) {
@@ -41,6 +46,7 @@ enum TonoAusencia { azul, verde, naranja, morado }
   'permiso_con_goce' => (texto: 'Permiso con goce', tono: TonoAusencia.verde),
   'permiso_sin_goce' => (texto: 'Permiso sin goce', tono: TonoAusencia.naranja),
   'vacaciones' => (texto: 'Vacaciones', tono: TonoAusencia.morado),
+  'duelo' => (texto: 'Duelo', tono: TonoAusencia.grisOscuro),
   _ => (texto: tipo, tono: TonoAusencia.azul),
 };
 
@@ -59,10 +65,14 @@ int diasDeAusencia(String desde, String hasta) =>
 /// "1 día" / "N días".
 String textoDias(int n) => n == 1 ? '1 día' : '$n días';
 
-/// Fechas válidas: hasta no antes de desde y máximo 180 días.
-String? validarFechasAusencia(String desde, String hasta) {
+/// Fechas válidas: hasta no antes de desde y máximo 180 días (10 si es
+/// duelo).
+String? validarFechasAusencia(String desde, String hasta, {String? tipo}) {
   if (hasta.compareTo(desde) < 0) {
     return 'La fecha "hasta" no puede ser antes de "desde".';
+  }
+  if (tipo == 'duelo' && diasDeAusencia(desde, hasta) > maxDiasDuelo) {
+    return 'El duelo puede durar máximo  días.';
   }
   if (diasDeAusencia(desde, hasta) > maxDiasAusencia) {
     return 'Una ausencia puede durar máximo $maxDiasAusencia días.';

@@ -10,6 +10,7 @@ import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../../core/tema.dart';
 import '../reportes/reportes_jefes_tab.dart' show ReportesDelDiaPage;
+import '../reportes_ausencia/reportes_ausencia_page.dart';
 import 'comunes.dart';
 import 'monitoreo_service.dart';
 
@@ -25,6 +26,9 @@ IconData iconoTipoAlerta(String tipo) => switch (tipo) {
   'dotacion_baja' => Icons.group_remove,
   'ronda_incompleta' => Icons.share_location,
   'reporte_jefe' => Icons.campaign_outlined,
+  'baja_automatica' => Icons.person_remove,
+  'guardia_riesgo_baja' => Icons.report_problem_outlined,
+  'reporte_ausencia' => Icons.medical_information_outlined,
   _ => Icons.notifications_outlined,
 };
 
@@ -203,7 +207,17 @@ class _AlertasTabState extends State<AlertasTab>
     final tema = Theme.of(context);
     final esquema = tema.colorScheme;
     final est = context.estados;
-    final color = esAlertaRoja(a.tipo) ? est.alerta : est.tarde;
+    final color = switch (tonoAlerta(a.tipo)) {
+      TonoAlerta.rojo => est.alerta,
+      TonoAlerta.naranja => est.tarde,
+      TonoAlerta.azul => esquema.primary,
+    };
+    final descripcion = descripcionTipoAlerta(a.tipo);
+    final alTocar = switch (a.tipo) {
+      'reporte_jefe' => () => _abrirReportes(a),
+      'reporte_ausencia' => _abrirReportesAusencia,
+      _ => null,
+    };
     final atendiendo = _atendiendo == a.id;
     return Opacity(
       opacity: a.atendida ? 0.6 : 1,
@@ -216,7 +230,7 @@ class _AlertasTabState extends State<AlertasTab>
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: a.tipo == 'reporte_jefe' ? () => _abrirReportes(a) : null,
+          onTap: alTocar,
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -245,6 +259,13 @@ class _AlertasTabState extends State<AlertasTab>
                           Text(momentoHonduras(a.creadoEn)),
                         ],
                       ),
+                      if (descripcion.isNotEmpty)
+                        Text(
+                          descripcion,
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: color,
+                          ),
+                        ),
                       const SizedBox(height: 2),
                       Text(a.mensaje, style: tema.textTheme.bodyLarge),
                       const SizedBox(height: 4),
@@ -254,9 +275,11 @@ class _AlertasTabState extends State<AlertasTab>
                             ? 'Jefe regional: ${a.supervisor}'
                             : 'Supervisor: ${a.supervisor}',
                       ),
-                      if (a.tipo == 'reporte_jefe')
+                      if (alTocar != null)
                         Text(
-                          'Toca para ver los reportes de ese día.',
+                          a.tipo == 'reporte_ausencia'
+                              ? 'Toca para ver los reportes de ausencia.'
+                              : 'Toca para ver los reportes de ese día.',
                           style: tema.textTheme.bodySmall?.copyWith(
                             color: esquema.primary,
                           ),
@@ -292,6 +315,17 @@ class _AlertasTabState extends State<AlertasTab>
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  void _abrirReportesAusencia() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => const ReportesAusenciaPage(
+          titulo: 'Reportes de ausencia',
+          estadoInicial: 'pendiente',
         ),
       ),
     );

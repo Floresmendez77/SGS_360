@@ -12,6 +12,8 @@
 // (ausencias_del_puesto): esos guardias llevan el chip "Incapacidad hasta
 // DD/MM" y solo la opción de escanear el carnet si sí llegaron. Si no se
 // pueden leer, la lista funciona como antes.
+// Menú del guardia: "Reportar incapacidad o fallecimiento". El diálogo de
+// "Ausente" avisa que la tercera falta seguida sin justificar da de baja.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +22,9 @@ import '../../core/tema.dart';
 import '../ausencias/ausencias_service.dart';
 import '../ausencias/ausencias_widgets.dart';
 import '../guardias/guardias_widgets.dart' show FotoGuardia;
+import '../reportes_ausencia/reportar_ausencia_page.dart';
+import '../reportes_ausencia/reportes_ausencia_service.dart'
+    show avisoTerceraFalta;
 import 'escanear_carnet_page.dart';
 import 'foto_en_vivo.dart';
 import 'lista_service.dart';
@@ -225,6 +230,22 @@ class PasarListaState extends State<PasarLista> {
     });
   }
 
+  Future<void> _reportar(GuardiaEnLista g) async {
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReportarAusenciaPage(
+          guardiaId: g.guardiaId,
+          guardiaNombre: g.nombre,
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reporte enviado. RRHH lo verificará.')),
+      );
+    }
+  }
+
   /// Aviso corto después de marcar presente o tardó.
   Future<void> _mostrarCupo(GuardiaEnLista g) {
     return showDialog<void>(
@@ -299,7 +320,8 @@ class PasarListaState extends State<PasarLista> {
       context: context,
       builder: (_) => _DialogoTexto(
         titulo: 'Ausente',
-        descripcion: 'Motivo de la ausencia de ${g.nombre}.',
+        descripcion:
+            'Motivo de la ausencia de ${g.nombre}.\n\n$avisoTerceraFalta',
         etiqueta: 'Motivo',
         numerico: false,
         validar: (t) =>
@@ -436,6 +458,21 @@ class PasarListaState extends State<PasarLista> {
                     ),
                   ),
                   _chipEstado(context, g),
+                  if (g.guardiaId.isNotEmpty)
+                    PopupMenuButton<String>(
+                      tooltip: 'Más opciones',
+                      enabled: !bloqueado,
+                      onSelected: (_) => _reportar(g),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: 'reportar',
+                          child: ListTile(
+                            leading: Icon(Icons.medical_information_outlined),
+                            title: Text('Reportar incapacidad o fallecimiento'),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
               if (pendiente && activo && justificado != null) ...[

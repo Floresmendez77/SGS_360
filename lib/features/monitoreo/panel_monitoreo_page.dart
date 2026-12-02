@@ -2,7 +2,9 @@
 // Panel de monitoreo (roles monitoreo y jefe_operaciones, misma vista):
 // pestañas Alertas, Dotación, Supervisores, Rondas, Reportes de jefes,
 // Visitas de hoy y Guardias. En la barra: Mapa, Administración y el menú
-// con Ausencias (solo lectura) y, para jefe_operaciones, Faltas del período.
+// con Ausencias y Reportes de ausencia (solo lectura), Bajas (con "Revisar
+// bajas"; jefe_operaciones también reactiva) y, para jefe_operaciones,
+// Faltas del período.
 import 'package:material_ui/material_ui.dart';
 
 import '../admin/admin_page.dart';
@@ -10,12 +12,14 @@ import '../ausencias/ausencias_page.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
+import '../bajas/bajas_page.dart';
 import '../dotacion/dotacion_service.dart' show puedeFijarDotacion;
 import '../dotacion/dotacion_tab.dart';
 import '../faltas/faltas_periodo_page.dart';
 import '../guardias/guardias_tab.dart';
 import '../mapa/mapa_page.dart';
 import '../reportes/reportes_jefes_tab.dart';
+import '../reportes_ausencia/reportes_ausencia_page.dart';
 import '../rondas/rondas_tab.dart';
 import '../supervisores/supervisores_tab.dart';
 import 'alertas_tab.dart';
@@ -73,6 +77,20 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                   child: ListTile(
                     leading: Icon(Icons.event_available),
                     title: Text('Ausencias'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: ReportesAusenciaPage(titulo: 'Reportes de ausencia'),
+                  child: ListTile(
+                    leading: Icon(Icons.medical_information_outlined),
+                    title: Text('Reportes de ausencia'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: BajasPage(rol: widget.perfil.rol),
+                  child: const ListTile(
+                    leading: Icon(Icons.person_remove),
+                    title: Text('Bajas'),
                   ),
                 ),
                 if (widget.perfil.rol == 'jefe_operaciones')

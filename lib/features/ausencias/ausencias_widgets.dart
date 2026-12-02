@@ -1,5 +1,6 @@
 // lib/features/ausencias/ausencias_widgets.dart
-// Chip del tipo de ausencia con sus colores (azul, verde, naranja, morado).
+// Chip del tipo de ausencia con sus colores (azul, verde, naranja, morado
+// y gris oscuro para Duelo).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/tema.dart';
@@ -8,6 +9,10 @@ import 'ausencias_service.dart';
 /// Morado de Vacaciones (el tema no lo trae): (fondo, texto).
 const moradoClaro = (Color(0xFFEADDFF), Color(0xFF4A148C));
 const moradoOscuro = (Color(0xFF4A2A6B), Color(0xFFE9DDFF));
+
+/// Gris oscuro de Duelo: (fondo, texto).
+const grisDueloClaro = (Color(0xFF424242), Color(0xFFFFFFFF));
+const grisDueloOscuro = (Color(0xFF616161), Color(0xFFFFFFFF));
 
 /// (fondo, texto) de cada tono.
 (Color, Color) coloresChipAusencia(
@@ -20,6 +25,8 @@ const moradoOscuro = (Color(0xFF4A2A6B), Color(0xFFE9DDFF));
   TonoAusencia.naranja => (est.tardeFondo, est.tardeTexto),
   TonoAusencia.morado =>
     esquema.brightness == Brightness.dark ? moradoOscuro : moradoClaro,
+  TonoAusencia.grisOscuro =>
+    esquema.brightness == Brightness.dark ? grisDueloOscuro : grisDueloClaro,
 };
 
 class ChipTipoAusencia extends StatelessWidget {

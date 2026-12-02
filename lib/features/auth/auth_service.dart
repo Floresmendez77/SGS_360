@@ -33,6 +33,7 @@ class Perfil {
     'jefe_operaciones': 'Jefe de operaciones',
     'gerencia': 'Gerencia',
     'rrhh': 'RRHH',
+    'administracion': 'Administración',
   };
 
   String get rolLegible => _nombresRol[rol] ?? rol;

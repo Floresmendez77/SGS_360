@@ -93,7 +93,7 @@ class _RegistrarAusenciaPageState extends State<RegistrarAusenciaPage> {
   }
 
   Future<void> _guardar() async {
-    final errorFechas = validarFechasAusencia(_desde, _hasta);
+    final errorFechas = validarFechasAusencia(_desde, _hasta, tipo: _tipo);
     setState(() {
       _errorMotivo = validarMotivoAusencia(_motivo.text);
       _errorEnvio = _guardia == null ? 'Elige un guardia.' : errorFechas;
@@ -143,7 +143,7 @@ class _RegistrarAusenciaPageState extends State<RegistrarAusenciaPage> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final est = context.estados;
-    final errorFechas = validarFechasAusencia(_desde, _hasta);
+    final errorFechas = validarFechasAusencia(_desde, _hasta, tipo: _tipo);
     final motivoOk = validarMotivoAusencia(_motivo.text) == null;
     return Scaffold(
       appBar: AppBar(title: const Text('Registrar ausencia')),
