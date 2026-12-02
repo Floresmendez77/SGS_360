@@ -69,7 +69,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
             const AsistenciasTab(),
             const SalariosTab(),
             const PlanillaTab(),
-            const GuardiasTab(),
+            GuardiasTab(rol: widget.perfil.rol),
           ],
         ),
       ),

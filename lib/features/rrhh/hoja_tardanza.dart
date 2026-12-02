@@ -1,11 +1,17 @@
 // lib/features/rrhh/hoja_tardanza.dart
 // Hoja inferior de una tardanza: resumen de reincidencia del guardia
-// (30 y 90 días) y botones Compensada / No compensada (resolver_tardanza).
+// (30 y 90 días), resumen de llamados de atención y acciones:
+// - Menos de 30 min: solo "Registrar llamado de atención" (con
+//   p_asistencia_id; el servidor la resuelve sin descuento).
+// - 30 min o más: Compensada / No compensada (resolver_tardanza) y, además,
+//   el llamado opcional.
 // Al resolver con éxito se cierra devolviendo el texto del resultado.
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../llamados/llamados_service.dart';
+import '../llamados/llamados_widgets.dart';
 import '../monitoreo/comunes.dart';
 import '../monitoreo/detalle_visita_page.dart' show MiniaturaEvidencia;
 import 'dialogo_motivo.dart';
@@ -16,6 +22,10 @@ import 'rrhh_service.dart';
 const ayudaCompensacion =
     'Regla: si llegó tarde pero se quedó el mismo tiempo después de su hora '
     'de salida = COMPENSADA. Si salió antes (o a su hora) = NO COMPENSADA.';
+
+const ayudaMenosDe30 =
+    'Una tardanza de menos de $minutosMinimoDescuento minutos no descuenta '
+    'el día: se registra un llamado de atención.';
 
 /// Abre la hoja. Devuelve el texto del resultado si se resolvió.
 Future<String?> abrirHojaTardanza(BuildContext context, AsistenciaRrhh a) {
@@ -45,9 +55,12 @@ class _HojaTardanza extends StatefulWidget {
 
 class _HojaTardanzaState extends State<_HojaTardanza> {
   final _servicio = const RrhhService();
+  final _llamadosServicio = const LlamadosService();
 
   ResumenReincidencia? _resumen;
   String? _errorResumen;
+  ResumenLlamados? _llamados;
+  String? _errorLlamados;
   bool _enviando = false;
   String? _errorEnvio;
 
@@ -55,6 +68,52 @@ class _HojaTardanzaState extends State<_HojaTardanza> {
   void initState() {
     super.initState();
     _cargarResumen();
+    _cargarLlamados();
+  }
+
+  Future<void> _cargarLlamados() async {
+    setState(() => _errorLlamados = null);
+    try {
+      final r = await _llamadosServicio.resumen(widget.asistencia.guardiaId);
+      if (mounted) setState(() => _llamados = r);
+    } catch (e) {
+      if (mounted) setState(() => _errorLlamados = mensajeDeError(e));
+    }
+  }
+
+  Future<void> _registrarLlamado() async {
+    final a = widget.asistencia;
+    final acciones = accionesTardanza(a.minutosTarde);
+    // Con 30 min o más y la tardanza pendiente, NO se manda la asistencia:
+    // el servidor la resolvería sin descuento y saltaría la decisión de
+    // Compensada / No compensada.
+    final enlazar = acciones.soloLlamado || !a.tardanzaPendiente;
+    setState(() {
+      _enviando = true;
+      _errorEnvio = null;
+    });
+    try {
+      final tipo = await registrarLlamadoConDialogo(
+        context,
+        guardiaId: a.guardiaId,
+        guardiaNombre: a.guardia,
+        asistenciaId: enlazar ? a.id : null,
+        detalle:
+            'Tardanza del ${fechaCorta(a.fecha)} (${a.minutosTarde} min).'
+            '${acciones.soloLlamado ? '\nLa tardanza queda resuelta sin descuento.' : ''}',
+        resumen: _llamados,
+      );
+      if (tipo == null || !mounted) return;
+      if (acciones.soloLlamado) {
+        Navigator.of(context).pop(mensajeLlamadoRegistrado(tipo));
+      } else {
+        await _cargarLlamados();
+      }
+    } catch (e) {
+      if (mounted) setState(() => _errorEnvio = mensajeDeError(e));
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
   }
 
   Future<void> _cargarResumen() async {
@@ -105,6 +164,7 @@ class _HojaTardanzaState extends State<_HojaTardanza> {
   Widget build(BuildContext context) {
     final a = widget.asistencia;
     final tema = Theme.of(context);
+    final acciones = accionesTardanza(a.minutosTarde);
     return ListView(
       controller: widget.scroll,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -134,43 +194,70 @@ class _HojaTardanzaState extends State<_HojaTardanza> {
         ),
         const SizedBox(height: 16),
         _reincidencia(context),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
+        ResumenLlamadosCard(
+          resumen: _llamados,
+          error: _errorLlamados,
+          alReintentar: _cargarLlamados,
+        ),
+        const SizedBox(height: 8),
         Card(
           color: tema.colorScheme.secondaryContainer,
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Text(
-              ayudaCompensacion,
+              acciones.soloLlamado ? ayudaMenosDe30 : ayudaCompensacion,
               style: TextStyle(color: tema.colorScheme.onSecondaryContainer),
             ),
           ),
         ),
         const SizedBox(height: 12),
-        ImpactoPagoCard(asistencia: a, causa: CausaDescuento.tardanza),
-        const SizedBox(height: 12),
+        if (acciones.resolver) ...[
+          ImpactoPagoCard(asistencia: a, causa: CausaDescuento.tardanza),
+          const SizedBox(height: 12),
+        ],
         if (_errorEnvio != null) CajaError(_errorEnvio!),
         if (_enviando) const LinearProgressIndicator(),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton(
-                onPressed: _enviando ? null : () => _resolver(true),
-                child: const Text('Compensada'),
-              ),
+        if (acciones.soloLlamado)
+          FilledButton.icon(
+            onPressed: _enviando ? null : _registrarLlamado,
+            icon: const Icon(Icons.record_voice_over),
+            label: const Text('Registrar llamado de atención'),
+          ),
+        if (acciones.resolver) ...[
+          _botonesResolver(context),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _enviando ? null : _registrarLlamado,
+            icon: const Icon(Icons.record_voice_over),
+            label: const Text('Registrar llamado de atención (opcional)'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _botonesResolver(BuildContext context) {
+    final tema = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton(
+            onPressed: _enviando ? null : () => _resolver(true),
+            child: const Text('Compensada'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: tema.colorScheme.error,
+              foregroundColor: tema.colorScheme.onError,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: tema.colorScheme.error,
-                  foregroundColor: tema.colorScheme.onError,
-                ),
-                onPressed: _enviando ? null : () => _resolver(false),
-                child: const Text('No compensada'),
-              ),
-            ),
-          ],
+            onPressed: _enviando ? null : () => _resolver(false),
+            child: const Text('No compensada'),
+          ),
         ),
       ],
     );

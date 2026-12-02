@@ -21,7 +21,10 @@ bool coincideGuardia(GuardiaResumen g, String busqueda) {
 }
 
 class GuardiasTab extends StatefulWidget {
-  const GuardiasTab({super.key});
+  /// Rol de quien mira (se pasa al detalle del guardia).
+  final String rol;
+
+  const GuardiasTab({super.key, this.rol = ''});
 
   @override
   State<GuardiasTab> createState() => _GuardiasTabState();
@@ -69,7 +72,7 @@ class _GuardiasTabState extends State<GuardiasTab>
   Future<void> _abrir(GuardiaResumen g) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DetalleGuardiaPage(guardiaId: g.id),
+        builder: (_) => DetalleGuardiaPage(guardiaId: g.id, rol: widget.rol),
       ),
     );
     if (mounted) await _cargar();
