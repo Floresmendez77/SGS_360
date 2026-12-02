@@ -2,6 +2,7 @@
 // "Registrar falta manual": fecha (máximo 45 días atrás), guardia con
 // asignación vigente en esa fecha y motivo → registrar_falta_manual.
 // Al registrar con éxito cierra devolviendo true.
+// Desde "Faltistas" se abre con la fecha y el guardia ya llenos.
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
@@ -10,7 +11,19 @@ import '../monitoreo/comunes.dart';
 import 'rrhh_service.dart';
 
 class FaltaManualPage extends StatefulWidget {
-  const FaltaManualPage({super.key});
+  /// Fecha "yyyy-MM-dd" inicial; si es nula, hoy en Honduras.
+  final String? fechaInicial;
+
+  /// Guardia (y puesto) a dejar elegido al cargar, si tiene asignación.
+  final String? guardiaIdInicial;
+  final String? puestoIdInicial;
+
+  const FaltaManualPage({
+    super.key,
+    this.fechaInicial,
+    this.guardiaIdInicial,
+    this.puestoIdInicial,
+  });
 
   @override
   State<FaltaManualPage> createState() => _FaltaManualPageState();
@@ -22,7 +35,8 @@ class _FaltaManualPageState extends State<FaltaManualPage> {
   final _busqueda = TextEditingController();
 
   late final String _hoy = hoyHonduras();
-  late String _fecha = _hoy;
+  late String _fecha = widget.fechaInicial ?? _hoy;
+  late String? _guardiaPorElegir = widget.guardiaIdInicial;
   List<AsignacionVigente> _asignaciones = [];
   List<String> _avisos = [];
   AsignacionVigente? _elegida;
@@ -57,6 +71,24 @@ class _FaltaManualPageState extends State<FaltaManualPage> {
       setState(() {
         _asignaciones = r.datos;
         _avisos = r.avisos;
+        final g = _guardiaPorElegir;
+        if (g != null) {
+          _guardiaPorElegir = null; // solo en la primera carga
+          _elegida = asignacionDelGuardia(
+            r.datos,
+            g,
+            puestoId: widget.puestoIdInicial,
+          );
+          if (_elegida != null) {
+            _busqueda.text = _elegida!.guardia;
+          } else {
+            _avisos = [
+              ..._avisos,
+              'El guardia no tiene asignación vigente en esa fecha. '
+                  'Elígelo de la lista si corresponde.',
+            ];
+          }
+        }
       });
     } catch (e) {
       if (mounted) setState(() => _errorCarga = mensajeDeError(e));

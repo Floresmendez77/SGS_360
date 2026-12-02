@@ -182,16 +182,36 @@ ResumenReincidencia resumenReincidencia(
 
 class AsignacionVigente {
   final String id;
+  final String guardiaId;
+  final String puestoId;
   final String guardia;
   final String puesto;
   final String turno;
 
   const AsignacionVigente({
     required this.id,
+    required this.guardiaId,
+    required this.puestoId,
     required this.guardia,
     required this.puesto,
     required this.turno,
   });
+}
+
+/// Asignación que corresponde a un guardia (y, si se sabe, a su puesto) para
+/// dejarla elegida al abrir "Registrar falta manual". Null si no hay.
+AsignacionVigente? asignacionDelGuardia(
+  List<AsignacionVigente> asignaciones,
+  String guardiaId, {
+  String? puestoId,
+}) {
+  final delGuardia = asignaciones.where((a) => a.guardiaId == guardiaId);
+  if (puestoId != null) {
+    for (final a in delGuardia) {
+      if (a.puestoId == puestoId) return a;
+    }
+  }
+  return delGuardia.isEmpty ? null : delGuardia.first;
 }
 
 // ---------- Servicio ----------
@@ -310,6 +330,8 @@ class RrhhService {
       lista.add(
         AsignacionVigente(
           id: '${f['id']}',
+          guardiaId: '${f['guardia_id']}',
+          puestoId: '${f['puesto_id']}',
           guardia: '${g?['nombre_completo'] ?? '(nombre no disponible)'}',
           puesto: '${puestos['${f['puesto_id']}']?['nombre'] ?? '(puesto)'}',
           turno:

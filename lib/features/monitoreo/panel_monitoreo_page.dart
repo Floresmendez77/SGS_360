@@ -1,11 +1,13 @@
 // lib/features/monitoreo/panel_monitoreo_page.dart
 // Panel de monitoreo (roles monitoreo y jefe_operaciones, misma vista):
-// pestañas Alertas, Visitas de hoy y Guardias.
+// pestañas Alertas, Dotación, Visitas de hoy y Guardias.
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
+import '../dotacion/dotacion_service.dart' show puedeFijarDotacion;
+import '../dotacion/dotacion_tab.dart';
 import '../guardias/guardias_tab.dart';
 import 'alertas_tab.dart';
 import 'detalle_visita_page.dart';
@@ -32,12 +34,14 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Monitoreo', perfil: widget.perfil),
           actions: const [BotonSalir()],
           bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(
                 child: ValueListenableBuilder<int>(
@@ -50,6 +54,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                   ),
                 ),
               ),
+              const Tab(text: 'Dotación'),
               const Tab(text: 'Visitas de hoy'),
               const Tab(text: 'Guardias'),
             ],
@@ -58,6 +63,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
         body: TabBarView(
           children: [
             AlertasTab(pendientes: _pendientes),
+            DotacionTab(puedeFijar: puedeFijarDotacion(widget.perfil.rol)),
             VisitasTab(
               alTocar: (v) => Navigator.of(context).push(
                 MaterialPageRoute<void>(
