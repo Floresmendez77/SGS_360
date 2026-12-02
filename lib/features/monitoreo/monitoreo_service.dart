@@ -17,6 +17,7 @@ const tiposAlerta = [
   'guardia_ausente',
   'sin_guardia_en_turno',
   'guardia_tarde',
+  'supervisor_tarde',
   'presente_sin_carnet',
   'visita_corta',
 ];
@@ -25,6 +26,7 @@ String nombreTipoAlerta(String tipo) => switch (tipo) {
   'guardia_ausente' => 'Guardia ausente',
   'presente_sin_carnet' => 'Sin carnet',
   'guardia_tarde' => 'Guardia tarde',
+  'supervisor_tarde' => 'Supervisor tarde',
   'visita_corta' => 'Visita corta',
   'salida_fuera_radio' => 'Salida fuera del radio',
   'sin_guardia_en_turno' => 'Sin guardia en turno',

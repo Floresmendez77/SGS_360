@@ -1,6 +1,6 @@
 // lib/features/monitoreo/panel_monitoreo_page.dart
 // Panel de monitoreo (roles monitoreo y jefe_operaciones, misma vista):
-// pestañas Alertas, Dotación, Visitas de hoy y Guardias.
+// pestañas Alertas, Dotación, Supervisores, Visitas de hoy y Guardias.
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
@@ -9,6 +9,7 @@ import '../auth/titulo_panel.dart';
 import '../dotacion/dotacion_service.dart' show puedeFijarDotacion;
 import '../dotacion/dotacion_tab.dart';
 import '../guardias/guardias_tab.dart';
+import '../supervisores/supervisores_tab.dart';
 import 'alertas_tab.dart';
 import 'detalle_visita_page.dart';
 import 'visitas_tab.dart';
@@ -34,7 +35,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Monitoreo', perfil: widget.perfil),
@@ -55,6 +56,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                 ),
               ),
               const Tab(text: 'Dotación'),
+              const Tab(text: 'Supervisores'),
               const Tab(text: 'Visitas de hoy'),
               const Tab(text: 'Guardias'),
             ],
@@ -64,6 +66,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
           children: [
             AlertasTab(pendientes: _pendientes),
             DotacionTab(puedeFijar: puedeFijarDotacion(widget.perfil.rol)),
+            const SupervisoresTab(),
             VisitasTab(
               alTocar: (v) => Navigator.of(context).push(
                 MaterialPageRoute<void>(

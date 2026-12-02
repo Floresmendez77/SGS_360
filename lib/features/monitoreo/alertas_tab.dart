@@ -16,6 +16,7 @@ IconData iconoTipoAlerta(String tipo) => switch (tipo) {
   'guardia_ausente' => Icons.person_off,
   'presente_sin_carnet' => Icons.badge_outlined,
   'guardia_tarde' => Icons.schedule,
+  'supervisor_tarde' => Icons.directions_run,
   'visita_corta' => Icons.timer_off_outlined,
   'salida_fuera_radio' => Icons.wrong_location_outlined,
   'sin_guardia_en_turno' => Icons.no_accounts,
