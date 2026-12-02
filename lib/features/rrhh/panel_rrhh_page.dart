@@ -1,8 +1,10 @@
 // lib/features/rrhh/panel_rrhh_page.dart
 // Panel de RRHH: pestañas Tardanzas, Faltistas, Asistencias, Salarios,
-// Planilla, Guardias y Supervisores. En la barra: Faltas del período.
+// Planilla, Guardias y Supervisores. En la barra: Faltas del período y
+// Ausencias (registrar y anular).
 import 'package:material_ui/material_ui.dart';
 
+import '../ausencias/ausencias_page.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
@@ -46,6 +48,15 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
               icon: const Icon(Icons.event_busy),
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(builder: (_) => const FaltasPeriodoPage()),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Ausencias',
+              icon: const Icon(Icons.event_available),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const AusenciasPage(puedeEditar: true),
+                ),
               ),
             ),
             const BotonSalir(),

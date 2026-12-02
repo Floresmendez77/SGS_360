@@ -1,10 +1,12 @@
 // lib/features/monitoreo/panel_monitoreo_page.dart
 // Panel de monitoreo (roles monitoreo y jefe_operaciones, misma vista):
 // pestañas Alertas, Dotación, Supervisores, Rondas, Reportes de jefes,
-// Visitas de hoy y Guardias. En la barra: Mapa y, para jefe_operaciones,
-// Faltas del período.
+// Visitas de hoy y Guardias. En la barra: Mapa, Administración y el menú
+// con Ausencias (solo lectura) y, para jefe_operaciones, Faltas del período.
 import 'package:material_ui/material_ui.dart';
 
+import '../admin/admin_page.dart';
+import '../ausencias/ausencias_page.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
@@ -38,6 +40,10 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
     super.dispose();
   }
 
+  void _abrir(Widget pagina) {
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => pagina));
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -53,14 +59,32 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                 context,
               ).push<void>(MaterialPageRoute(builder: (_) => const MapaPage())),
             ),
-            if (widget.perfil.rol == 'jefe_operaciones')
-              IconButton(
-                tooltip: 'Faltas del período',
-                icon: const Icon(Icons.event_busy),
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(builder: (_) => const FaltasPeriodoPage()),
+            IconButton(
+              tooltip: 'Administración',
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              onPressed: () => _abrir(const AdminPage()),
+            ),
+            PopupMenuButton<Widget>(
+              tooltip: 'Más opciones',
+              onSelected: _abrir,
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: AusenciasPage(),
+                  child: ListTile(
+                    leading: Icon(Icons.event_available),
+                    title: Text('Ausencias'),
+                  ),
                 ),
-              ),
+                if (widget.perfil.rol == 'jefe_operaciones')
+                  const PopupMenuItem(
+                    value: FaltasPeriodoPage(),
+                    child: ListTile(
+                      leading: Icon(Icons.event_busy),
+                      title: Text('Faltas del período'),
+                    ),
+                  ),
+              ],
+            ),
             const BotonSalir(),
           ],
           bottom: TabBar(

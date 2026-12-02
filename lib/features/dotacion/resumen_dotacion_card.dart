@@ -18,6 +18,7 @@ class _ResumenDotacionCardState extends State<ResumenDotacionCard> {
   final _servicio = const DotacionService();
   late final String _hoy = hoyHonduras();
   ({int completas, int incompletas})? _resumen;
+  int _justificados = 0;
   bool _cargando = true;
   String? _error;
 
@@ -34,7 +35,12 @@ class _ResumenDotacionCardState extends State<ResumenDotacionCard> {
     });
     try {
       final puestos = await _servicio.dotacionDelDia(_hoy);
-      if (mounted) setState(() => _resumen = resumenDotacion(puestos));
+      if (mounted) {
+        setState(() {
+          _resumen = resumenDotacion(puestos);
+          _justificados = totalJustificados(puestos);
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = mensajeDeError(e));
     } finally {
@@ -90,6 +96,14 @@ class _ResumenDotacionCardState extends State<ResumenDotacionCard> {
                   ),
                 ],
               ),
+              if (_justificados > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    textoJustificados(_justificados),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
             ],
           ],
         ),

@@ -17,6 +17,13 @@ const maxDiasDotacion = 45;
 const minDotacion = 0;
 const maxDotacion = 500;
 
+/// "1 justificado" / "N justificados".
+String textoJustificados(int n) => n == 1 ? '1 justificado' : '$n justificados';
+
+/// Total de justificados del día.
+int totalJustificados(List<DotacionPuesto> puestos) =>
+    puestos.fold(0, (s, p) => s + p.justificados);
+
 /// Roles a los que la app ofrece "Fijar dotación".
 bool puedeFijarDotacion(String rol) =>
     rol == 'monitoreo' || rol == 'jefe_operaciones';
@@ -35,6 +42,10 @@ class DotacionPuesto {
   final int sinVerificar;
   final bool faltaDotacion;
 
+  /// Con ausencia justificada (migración 010). No cuentan como ausentes ni
+  /// como sin verificar.
+  final int justificados;
+
   const DotacionPuesto({
     required this.puestoId,
     required this.puestoNombre,
@@ -46,6 +57,7 @@ class DotacionPuesto {
     required this.ausentes,
     required this.sinVerificar,
     required this.faltaDotacion,
+    this.justificados = 0,
   });
 
   factory DotacionPuesto.desdeFila(Map<String, dynamic> f) => DotacionPuesto(
@@ -59,6 +71,7 @@ class DotacionPuesto {
     ausentes: _entero(f['ausentes']),
     sinVerificar: _entero(f['sin_verificar']),
     faltaDotacion: f['falta_dotacion'] == true,
+    justificados: _entero(f['justificados']),
   );
 
   /// Cuántos guardias faltan para cubrir la dotación (0 si está cubierta).
