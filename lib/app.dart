@@ -14,6 +14,7 @@ import 'features/auth/login_page.dart';
 import 'features/gerencia/panel_gerencia_page.dart';
 import 'features/monitoreo/panel_monitoreo_page.dart';
 import 'features/panel/panel_construccion_page.dart';
+import 'features/rondas/panel_jefe_regional_page.dart';
 import 'features/rrhh/panel_rrhh_page.dart';
 import 'features/supervisor/ruta_page.dart';
 
@@ -102,6 +103,7 @@ class _InicioState extends State<_Inicio> {
         'monitoreo' || 'jefe_operaciones' => PanelMonitoreoPage(perfil: perfil),
         'rrhh' => PanelRrhhPage(perfil: perfil),
         'gerencia' => PanelGerenciaPage(perfil: perfil),
+        'jefe_regional' => PanelJefeRegionalPage(perfil: perfil),
         _ => PanelConstruccionPage(perfil: perfil),
       };
     }

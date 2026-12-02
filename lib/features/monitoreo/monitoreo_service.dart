@@ -20,6 +20,7 @@ const tiposAlerta = [
   'supervisor_tarde',
   'presente_sin_carnet',
   'visita_corta',
+  'ronda_incompleta',
 ];
 
 String nombreTipoAlerta(String tipo) => switch (tipo) {
@@ -32,6 +33,7 @@ String nombreTipoAlerta(String tipo) => switch (tipo) {
   'sin_guardia_en_turno' => 'Sin guardia en turno',
   'novedad_grave' => 'Novedad grave',
   'dotacion_baja' => 'Dotación baja',
+  'ronda_incompleta' => 'Ronda incompleta',
   _ => tipo,
 };
 

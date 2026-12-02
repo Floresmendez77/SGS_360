@@ -1,6 +1,7 @@
 // lib/features/gerencia/panel_gerencia_page.dart
 // Panel de Gerencia: pestaña Hoy (tarjetas de dotación completa /
-// incompleta y de cumplimiento de supervisores), Planilla en lectura (sin
+// incompleta, cumplimiento de supervisores y rondas de jefes regionales),
+// Planilla en lectura (sin
 // cerrar y sin Salarios) y
 // Llamados de atención en lectura.
 // El servidor también debe negar fijar_salario y cerrar_planilla a este
@@ -12,6 +13,7 @@ import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../dotacion/resumen_dotacion_card.dart';
 import '../llamados/llamados_tab.dart';
+import '../rondas/rondas_jefes_card.dart';
 import '../rrhh/planilla_tab.dart';
 import '../supervisores/cumplimiento_card.dart';
 
@@ -45,6 +47,7 @@ class PanelGerenciaPage extends StatelessWidget {
               children: const [
                 ResumenDotacionCard(),
                 CumplimientoSupervisoresCard(),
+                RondasJefesCard(),
               ],
             ),
             const PlanillaTab(soloLectura: true),

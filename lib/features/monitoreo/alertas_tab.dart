@@ -22,6 +22,7 @@ IconData iconoTipoAlerta(String tipo) => switch (tipo) {
   'sin_guardia_en_turno' => Icons.no_accounts,
   'novedad_grave' => Icons.warning_amber,
   'dotacion_baja' => Icons.group_remove,
+  'ronda_incompleta' => Icons.share_location,
   _ => Icons.notifications_outlined,
 };
 
@@ -243,7 +244,11 @@ class _AlertasTabState extends State<AlertasTab>
                     Text(a.mensaje, style: tema.textTheme.bodyLarge),
                     const SizedBox(height: 4),
                     Text('Puesto: ${a.puesto}'),
-                    Text('Supervisor: ${a.supervisor}'),
+                    Text(
+                      a.tipo == 'ronda_incompleta'
+                          ? 'Jefe regional: ${a.supervisor}'
+                          : 'Supervisor: ${a.supervisor}',
+                    ),
                     if (a.atendida)
                       Text(
                         a.atendidaEn == null
