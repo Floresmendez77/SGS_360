@@ -1,6 +1,7 @@
 // lib/features/gerencia/panel_gerencia_page.dart
 // Panel de Gerencia: pestaña Dotación (tarjeta con puestos completos /
-// incompletos de hoy) y Planilla en lectura (sin cerrar y sin Salarios).
+// incompletos de hoy), Planilla en lectura (sin cerrar y sin Salarios) y
+// Llamados de atención en lectura.
 // El servidor también debe negar fijar_salario y cerrar_planilla a este
 // rol; la app solo no ofrece esas acciones.
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../dotacion/resumen_dotacion_card.dart';
+import '../llamados/llamados_tab.dart';
 import '../rrhh/planilla_tab.dart';
 
 class PanelGerenciaPage extends StatelessWidget {
@@ -19,7 +21,7 @@ class PanelGerenciaPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Gerencia', perfil: perfil),
@@ -30,6 +32,7 @@ class PanelGerenciaPage extends StatelessWidget {
             tabs: [
               Tab(text: 'Dotación'),
               Tab(text: 'Planilla'),
+              Tab(text: 'Llamados'),
             ],
           ),
         ),
@@ -40,6 +43,7 @@ class PanelGerenciaPage extends StatelessWidget {
               children: const [ResumenDotacionCard()],
             ),
             const PlanillaTab(soloLectura: true),
+            const LlamadosTab(),
           ],
         ),
       ),

@@ -5,11 +5,15 @@
 // - Ausente: motivo -> registrar_asistencia.
 // "En turno" y "Día libre" son SOLO para mostrar: el servidor valida todo y
 // sus errores se muestran tal cual, sin cambiar la lista.
+// Arriba, el resumen "Presentes X de Y" (Y = dotación requerida del puesto).
+// Presentes y tardes muestran su cupo ("Cupo 001", lo asigna el servidor);
+// después de marcarlos se abre un aviso corto con foto, cupo y llegada.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/tema.dart';
+import '../guardias/guardias_widgets.dart' show FotoGuardia;
 import 'escanear_carnet_page.dart';
 import 'foto_en_vivo.dart';
 import 'lista_service.dart';
@@ -17,8 +21,14 @@ import 'lista_service.dart';
 class PasarLista extends StatefulWidget {
   final String visitaId;
   final String puestoId;
+  final String puestoNombre;
 
-  const PasarLista({super.key, required this.visitaId, required this.puestoId});
+  const PasarLista({
+    super.key,
+    required this.visitaId,
+    required this.puestoId,
+    required this.puestoNombre,
+  });
 
   @override
   State<PasarLista> createState() => PasarListaState();
@@ -28,6 +38,7 @@ class PasarListaState extends State<PasarLista> {
   final _servicio = const ListaService();
 
   List<GuardiaEnLista> _lista = [];
+  int _dotacion = 0; // 0 = no se muestra "de Y"
   bool _cargando = true;
   String? _errorCarga;
 
@@ -61,11 +72,19 @@ class PasarListaState extends State<PasarLista> {
       _errorCarga = null;
     });
     try {
-      final lista = await _servicio.cargarLista(
-        visitaId: widget.visitaId,
-        puestoId: widget.puestoId,
-      );
-      if (mounted) setState(() => _lista = lista);
+      final r = await Future.wait([
+        _servicio.cargarLista(
+          visitaId: widget.visitaId,
+          puestoId: widget.puestoId,
+        ),
+        _servicio.dotacionRequerida(widget.puestoId),
+      ]);
+      if (mounted) {
+        setState(() {
+          _lista = r[0] as List<GuardiaEnLista>;
+          _dotacion = r[1] as int;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _errorCarga = mensajeDeError(e));
     } finally {
@@ -94,6 +113,13 @@ class PasarListaState extends State<PasarLista> {
         _sinCarnet.remove(g.asignacionId);
         setState(() => _progreso = 'Actualizando lista…');
         await recargar();
+        if (!mounted) return;
+        final marcado = _lista
+            .where((x) => x.asignacionId == g.asignacionId)
+            .firstOrNull;
+        if (marcado != null && marcado.cupo != null) {
+          await _mostrarCupo(marcado);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -173,6 +199,55 @@ class PasarListaState extends State<PasarLista> {
     });
   }
 
+  /// Aviso corto después de marcar presente o tardó.
+  Future<void> _mostrarCupo(GuardiaEnLista g) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final tema = Theme.of(ctx);
+        final est = ctx.estados;
+        final tarde = g.estado == EstadoAsistencia.tardo;
+        return AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FotoGuardia(ruta: g.fotoRuta, nombre: g.nombre, tamano: 120),
+              const SizedBox(height: 12),
+              Text(
+                textoCupo(g.cupo!),
+                style: tema.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                g.nombre,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Text('Llegada: ${g.horaLlegada ?? '—'}'),
+              const SizedBox(height: 4),
+              Text(
+                textoPuntualidad(g.estado, g.minutosTarde),
+                style: TextStyle(
+                  color: tarde ? est.tardeTexto : est.okTexto,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Siguiente'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<int?> _pedirMinutos(GuardiaEnLista g) async {
     final texto = await showDialog<String>(
       context: context,
@@ -229,6 +304,8 @@ class PasarListaState extends State<PasarLista> {
               ),
           ],
         ),
+        const SizedBox(height: 8),
+        _resumen(context),
         const SizedBox(height: 8),
         if (_errorCarga != null) ...[
           _cajaError(context, _errorCarga!),
@@ -294,8 +371,26 @@ class PasarListaState extends State<PasarLista> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (!pendiente && g.sinCarnet)
-                          const Text('Sin carnet'),
+                        if (!pendiente && g.sinCarnet) const Text('Sin carnet'),
+                        if (g.cupo != null &&
+                            g.estado != EstadoAsistencia.ausente)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Chip(
+                              avatar: const Icon(
+                                Icons.confirmation_number_outlined,
+                                size: 16,
+                              ),
+                              label: Text(textoCupo(g.cupo!)),
+                              visualDensity: VisualDensity.compact,
+                              side: BorderSide.none,
+                              backgroundColor: esquema.primaryContainer,
+                              labelStyle: TextStyle(
+                                color: esquema.onPrimaryContainer,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -353,6 +448,40 @@ class PasarListaState extends State<PasarLista> {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Nombre del puesto y "Presentes X de Y".
+  Widget _resumen(BuildContext context) {
+    final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
+    final presentes = contarPresentes(_lista);
+    final incompleto = _dotacion > 0 && presentes < _dotacion;
+    return Card(
+      color: esquema.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.groups_outlined),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.puestoNombre, style: tema.textTheme.titleMedium),
+                  Text(
+                    textoPresentes(presentes, _dotacion),
+                    style: tema.textTheme.titleSmall?.copyWith(
+                      color: incompleto ? context.estados.alertaTexto : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

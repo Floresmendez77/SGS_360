@@ -333,7 +333,12 @@ class _VisitaEnCursoPageState extends State<VisitaEnCursoPage> {
         if (!v.enCurso) _dato(context, Icons.info_outline, 'Estado', v.estado),
         if (v.enCurso) ...[
           const SizedBox(height: 16),
-          PasarLista(key: _lista, visitaId: v.id, puestoId: v.puestoId),
+          PasarLista(
+            key: _lista,
+            visitaId: v.id,
+            puestoId: v.puestoId,
+            puestoNombre: widget.puestoNombre,
+          ),
           const SizedBox(height: 24),
           _seccionNovedades(context),
         ],

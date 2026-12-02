@@ -7,6 +7,8 @@
 // primeros). La fecha siempre se calcula con fecha_honduras.dart.
 import '../../core/fecha_honduras.dart';
 import '../../core/supabase.dart';
+import '../rrhh/rrhh_service.dart' show textoHoraLlegada;
+import '../supervisor/lista_service.dart' show numeroCupo;
 
 /// Días hacia atrás que se pueden consultar.
 const maxDiasDotacion = 45;
@@ -113,6 +115,62 @@ class Faltista {
   String get turno => textoTurno(horaEntrada, horaSalida);
 }
 
+/// Una fila de cupos_del_dia (migración 006).
+class CupoDelDia {
+  final String puestoId;
+  final String puestoNombre;
+  final int cupo;
+  final String guardiaId;
+  final String codigoCarnet;
+  final String nombreCompleto;
+  final String estado; // asistio | tardo
+  final int minutosTarde;
+  final String? horaLlegada; // "HH:mm" en hora de Honduras
+
+  const CupoDelDia({
+    required this.puestoId,
+    required this.puestoNombre,
+    required this.cupo,
+    required this.guardiaId,
+    required this.codigoCarnet,
+    required this.nombreCompleto,
+    required this.estado,
+    required this.minutosTarde,
+    required this.horaLlegada,
+  });
+
+  factory CupoDelDia.desdeFila(Map<String, dynamic> f) => CupoDelDia(
+    puestoId: '${f['puesto_id']}',
+    puestoNombre: '${f['puesto_nombre'] ?? 'Puesto sin nombre'}',
+    cupo: _entero(f['cupo']),
+    guardiaId: '${f['guardia_id']}',
+    codigoCarnet: '${f['codigo_carnet'] ?? ''}',
+    nombreCompleto: '${f['nombre_completo'] ?? '(nombre no disponible)'}',
+    estado: '${f['estado'] ?? ''}',
+    minutosTarde: _entero(f['minutos_tarde']),
+    horaLlegada: textoHoraLlegada(f['hora_llegada']),
+  );
+
+  String get estadoTexto => switch (estado) {
+    'asistio' => 'Presente',
+    'tardo' => 'Tardó ($minutosTarde min)',
+    'no_asistio' => 'Ausente',
+    _ => estado,
+  };
+
+  /// "001 · Nombre · estado · hora de llegada".
+  String get texto =>
+      '${numeroCupo(cupo)} · $nombreCompleto · $estadoTexto · '
+      '${horaLlegada ?? 'sin hora'}';
+}
+
+/// Por número de cupo (y por nombre si se repite).
+List<CupoDelDia> ordenarCupos(List<CupoDelDia> cupos) =>
+    [...cupos]..sort((a, b) {
+      final c = a.cupo.compareTo(b.cupo);
+      return c != 0 ? c : _comparaTexto(a.nombreCompleto, b.nombreCompleto);
+    });
+
 // ---------- Textos ----------
 
 /// "X de Y".
@@ -215,6 +273,16 @@ class DotacionService {
       params: {'p_fecha': fecha},
     );
     return [for (final f in filas as List) Faltista.desdeFila(_mapa(f))];
+  }
+
+  Future<List<CupoDelDia>> cuposDelDia(String fecha, {String? puestoId}) async {
+    final filas = await supabase.rpc(
+      'cupos_del_dia',
+      params: {'p_fecha': fecha, 'p_puesto_id': ?puestoId},
+    );
+    return ordenarCupos([
+      for (final f in filas as List) CupoDelDia.desdeFila(_mapa(f)),
+    ]);
   }
 
   Future<void> fijarDotacion({

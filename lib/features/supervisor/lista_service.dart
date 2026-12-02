@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/fecha_honduras.dart';
 import '../../core/supabase.dart';
+import '../rrhh/rrhh_service.dart' show textoHoraLlegada;
 
 enum EstadoAsistencia { pendiente, presente, tardo, ausente }
 
@@ -48,6 +49,31 @@ int contarSinMarcar(List<GuardiaEnLista> lista, [DateTime? ahora]) => lista
     )
     .length;
 
+/// Cupo en 3 dígitos: 1 → "001".
+String numeroCupo(int cupo) => cupo.toString().padLeft(3, '0');
+
+/// "Cupo 001".
+String textoCupo(int cupo) => 'Cupo ${numeroCupo(cupo)}';
+
+/// "Presentes X de Y"; si la dotación es 0 (o no se sabe), "Presentes X".
+String textoPresentes(int presentes, int dotacion) =>
+    dotacion > 0 ? 'Presentes $presentes de $dotacion' : 'Presentes $presentes';
+
+/// Presentes y tardes de la lista (los que tienen cupo).
+int contarPresentes(List<GuardiaEnLista> lista) => lista
+    .where(
+      (g) =>
+          g.estado == EstadoAsistencia.presente ||
+          g.estado == EstadoAsistencia.tardo,
+    )
+    .length;
+
+/// "A tiempo" o "Con X minutos tarde".
+String textoPuntualidad(EstadoAsistencia estado, int minutosTarde) =>
+    estado == EstadoAsistencia.tardo
+    ? 'Con $minutosTarde minutos tarde'
+    : 'A tiempo';
+
 class GuardiaEnLista {
   final String asignacionId;
   final String nombre;
@@ -58,6 +84,8 @@ class GuardiaEnLista {
   final EstadoAsistencia estado;
   final int minutosTarde;
   final bool sinCarnet;
+  final int? cupo; // null si no asistió o sin marcar
+  final String? horaLlegada; // "HH:mm" en hora de Honduras
 
   const GuardiaEnLista({
     required this.asignacionId,
@@ -69,6 +97,8 @@ class GuardiaEnLista {
     required this.estado,
     required this.minutosTarde,
     required this.sinCarnet,
+    this.cupo,
+    this.horaLlegada,
   });
 
   String get turno => '${horaCorta(horaEntrada)} a ${horaCorta(horaSalida)}';
@@ -114,7 +144,10 @@ class ListaService {
 
     final asistencias = await supabase
         .from('asistencias')
-        .select('asignacion_id, estado, minutos_tarde, sin_carnet')
+        .select(
+          'asignacion_id, estado, minutos_tarde, sin_carnet, cupo, '
+          'hora_llegada',
+        )
         .eq('visita_id', visitaId);
     final porAsignacion = <String, Map<String, dynamic>>{
       for (final a in asistencias) '${a['asignacion_id']}': a,
@@ -124,7 +157,8 @@ class ListaService {
     for (final a in asignaciones) {
       var g = a['guardias'];
       if (g is List) g = g.isEmpty ? null : g.first;
-      if (g is! Map || g['activo'] != true) continue; // inactivos no se muestran
+      // Inactivos no se muestran.
+      if (g is! Map || g['activo'] != true) continue;
       final id = '${a['id']}';
       final asistencia = porAsignacion[id];
       lista.add(
@@ -141,10 +175,27 @@ class ListaService {
           estado: estadoDesdeTexto(asistencia?['estado'] as String?),
           minutosTarde: (asistencia?['minutos_tarde'] as num?)?.toInt() ?? 0,
           sinCarnet: asistencia?['sin_carnet'] == true,
+          cupo: (asistencia?['cupo'] as num?)?.toInt(),
+          horaLlegada: textoHoraLlegada(asistencia?['hora_llegada']),
         ),
       );
     }
     return lista;
+  }
+
+  /// Dotación requerida del puesto (puestos.dotacion_requerida). Si no se
+  /// puede leer, devuelve 0 y el resumen solo muestra los presentes.
+  Future<int> dotacionRequerida(String puestoId) async {
+    try {
+      final fila = await supabase
+          .from('puestos')
+          .select('dotacion_requerida')
+          .eq('id', puestoId)
+          .maybeSingle();
+      return (fila?['dotacion_requerida'] as num?)?.toInt() ?? 0;
+    } catch (_) {
+      return 0;
+    }
   }
 
   /// URL firmada (1 hora) de la foto del guardia en el bucket privado.

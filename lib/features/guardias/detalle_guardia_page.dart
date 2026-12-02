@@ -3,10 +3,14 @@
 // código, puesto, turno, días libres y DNI (solo si guardias_privado devolvió
 // fila). Acciones: carnet, editar datos, editar turno, cambiar de puesto y
 // dar de baja. Supervisor y jefe_regional NO tienen acceso a esta pantalla.
+// Llamados de atención: historial y "Nuevo llamado" solo para rrhh y
+// jefe_operaciones (monitoreo no los ve).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../llamados/llamados_service.dart';
+import '../llamados/llamados_widgets.dart';
 import '../monitoreo/comunes.dart';
 import '../rrhh/dialogo_motivo.dart';
 import 'carnet_page.dart';
@@ -18,7 +22,10 @@ import 'guardias_widgets.dart';
 class DetalleGuardiaPage extends StatefulWidget {
   final String guardiaId;
 
-  const DetalleGuardiaPage({super.key, required this.guardiaId});
+  /// Rol de quien mira (decide si se muestran los llamados).
+  final String rol;
+
+  const DetalleGuardiaPage({super.key, required this.guardiaId, this.rol = ''});
 
   @override
   State<DetalleGuardiaPage> createState() => _DetalleGuardiaPageState();
@@ -206,6 +213,14 @@ class _DetalleGuardiaPageState extends State<DetalleGuardiaPage> {
           onPressed: _ocupado ? null : () => _darDeBaja(d),
           icon: const Icon(Icons.person_off),
           label: const Text('Dar de baja'),
+        ),
+      ],
+      if (puedeVerLlamados(widget.rol)) ...[
+        const SizedBox(height: 24),
+        LlamadosGuardiaSeccion(
+          guardiaId: g.id,
+          guardiaNombre: g.nombre,
+          puedeRegistrar: puedeRegistrarLlamado(widget.rol),
         ),
       ],
     ];

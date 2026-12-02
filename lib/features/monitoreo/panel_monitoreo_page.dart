@@ -71,7 +71,7 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                 ),
               ),
             ),
-            const GuardiasTab(),
+            GuardiasTab(rol: widget.perfil.rol),
           ],
         ),
       ),

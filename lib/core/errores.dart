@@ -44,7 +44,24 @@ String traducirErrorBase(String? codigo, String mensaje, [String? detalles]) {
       return 'Ese registro ya existe.';
     case '23514': // check_violation
       if (todo.contains('dni')) return 'El DNI debe tener 13 dígitos.';
+      if (todo.contains('motivo')) {
+        return 'El motivo debe tener al menos 5 letras.';
+      }
+      if (todo.contains('dotacion')) {
+        return 'La dotación debe estar entre 0 y 500.';
+      }
+      if (todo.contains('tipo')) {
+        return 'El tipo de llamado no es válido (verbal o escrito).';
+      }
       return 'Algún dato no cumple las reglas. Revisa el formulario.';
+    case '23502': // not_null_violation
+      return 'Falta un dato obligatorio.';
+    case '23503': // foreign_key_violation
+      return 'El guardia, el puesto o la asistencia ya no existe.';
+    case '42883': // undefined_function
+    case 'PGRST202': // función no encontrada (PostgREST)
+      return 'El servidor todavía no tiene esta función. '
+          'Avisa al administrador.';
     case '22P02': // invalid_text_representation
     case '22007': // invalid_datetime_format
       return 'Algún dato tiene un formato no válido.';
