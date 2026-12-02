@@ -5,13 +5,20 @@
 // dar de baja. Supervisor y jefe_regional NO tienen acceso a esta pantalla.
 // Llamados de atención: historial y "Nuevo llamado" solo para rrhh y
 // jefe_operaciones (monitoreo no los ve).
+// "Reportar incapacidad o fallecimiento" para monitoreo y jefe_operaciones;
+// "Reactivar" (guardia de baja) para rrhh y jefe_operaciones.
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../bajas/bajas_service.dart' show puedeReactivar;
+import '../bajas/reactivar_guardia.dart';
 import '../llamados/llamados_service.dart';
 import '../llamados/llamados_widgets.dart';
 import '../monitoreo/comunes.dart';
+import '../reportes_ausencia/reportar_ausencia_page.dart';
+import '../reportes_ausencia/reportes_ausencia_service.dart'
+    show puedeReportarAusencia;
 import '../rrhh/dialogo_motivo.dart';
 import 'carnet_page.dart';
 import 'editar_guardia_pages.dart';
@@ -213,6 +220,39 @@ class _DetalleGuardiaPageState extends State<DetalleGuardiaPage> {
           onPressed: _ocupado ? null : () => _darDeBaja(d),
           icon: const Icon(Icons.person_off),
           label: const Text('Dar de baja'),
+        ),
+      ],
+      if (puedeReportarAusencia(widget.rol)) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _ocupado
+              ? null
+              : () => _ir(
+                  ReportarAusenciaPage(
+                    guardiaId: g.id,
+                    guardiaNombre: g.nombre,
+                  ),
+                  'Reporte enviado. RRHH lo verificará.',
+                ),
+          icon: const Icon(Icons.medical_information_outlined),
+          label: const Text('Reportar incapacidad o fallecimiento'),
+        ),
+      ],
+      if (!g.activo && puedeReactivar(widget.rol)) ...[
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          onPressed: _ocupado
+              ? null
+              : () async {
+                  final ok = await reactivarGuardia(
+                    context,
+                    guardiaId: g.id,
+                    nombre: g.nombre,
+                  );
+                  if (ok && mounted) await _cargar();
+                },
+          icon: const Icon(Icons.restart_alt),
+          label: const Text('Reactivar'),
         ),
       ],
       if (puedeVerLlamados(widget.rol)) ...[

@@ -9,6 +9,7 @@ import 'core/errores.dart';
 import 'core/marca.dart';
 import 'core/supabase.dart';
 import 'core/tema.dart';
+import 'features/administracion/panel_administracion_page.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/login_page.dart';
 import 'features/gerencia/panel_gerencia_page.dart';
@@ -103,6 +104,7 @@ class _InicioState extends State<_Inicio> {
         'monitoreo' || 'jefe_operaciones' => PanelMonitoreoPage(perfil: perfil),
         'rrhh' => PanelRrhhPage(perfil: perfil),
         'gerencia' => PanelGerenciaPage(perfil: perfil),
+        'administracion' => PanelAdministracionPage(perfil: perfil),
         'jefe_regional' => PanelJefeRegionalPage(perfil: perfil),
         _ => PanelConstruccionPage(perfil: perfil),
       };

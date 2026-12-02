@@ -7,6 +7,8 @@ import '../../core/tema.dart';
 import '../../core/errores.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
+import '../reportes_ausencia/reportes_ausencia_page.dart'
+    show BotonMisReportesAusencia;
 import '../auth/titulo_panel.dart';
 import 'llegada_page.dart';
 import 'ruta_service.dart';
@@ -102,7 +104,7 @@ class _RutaPageState extends State<RutaPage> {
     return Scaffold(
       appBar: AppBar(
         title: TituloPanel(seccion: 'Ruta de hoy', perfil: widget.perfil),
-        actions: const [BotonSalir()],
+        actions: const [BotonMisReportesAusencia(), BotonSalir()],
       ),
       body: RefreshIndicator(onRefresh: _cargar, child: _contenido(context)),
     );

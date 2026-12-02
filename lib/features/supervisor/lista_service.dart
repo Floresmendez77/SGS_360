@@ -86,9 +86,11 @@ class GuardiaEnLista {
   final bool sinCarnet;
   final int? cupo; // null si no asistió o sin marcar
   final String? horaLlegada; // "HH:mm" en hora de Honduras
+  final String guardiaId; // para cruzar con ausencias_del_puesto
 
   const GuardiaEnLista({
     required this.asignacionId,
+    this.guardiaId = '',
     required this.nombre,
     required this.fotoRuta,
     required this.horaEntrada,
@@ -134,7 +136,7 @@ class ListaService {
     final asignaciones = await supabase
         .from('asignaciones_guardia')
         .select(
-          'id, hora_entrada, hora_salida, dias_libres, '
+          'id, guardia_id, hora_entrada, hora_salida, dias_libres, '
           'guardias(nombre_completo, foto_ruta, activo)',
         )
         .eq('puesto_id', puestoId)
@@ -164,6 +166,7 @@ class ListaService {
       lista.add(
         GuardiaEnLista(
           asignacionId: id,
+          guardiaId: '${a['guardia_id'] ?? ''}',
           nombre: '${g['nombre_completo'] ?? ''}',
           fotoRuta: '${g['foto_ruta'] ?? ''}',
           horaEntrada: '${a['hora_entrada'] ?? ''}',

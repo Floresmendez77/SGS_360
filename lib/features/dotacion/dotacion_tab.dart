@@ -181,7 +181,8 @@ class _DotacionTabState extends State<DotacionTab>
                       'Programados ${p.programados} · '
                       'Tardaron ${p.tardaron} · '
                       'Ausentes ${p.ausentes} · '
-                      'Sin verificar ${p.sinVerificar}',
+                      'Sin verificar ${p.sinVerificar}'
+                      '${p.justificados > 0 ? ' · ${textoJustificados(p.justificados)}' : ''}',
                       style: tema.textTheme.bodySmall,
                     ),
                   ],

@@ -12,6 +12,8 @@ import '../../core/ubicacion.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
+import '../reportes_ausencia/reportes_ausencia_page.dart'
+    show BotonMisReportesAusencia;
 import '../monitoreo/comunes.dart';
 import '../reportes/mis_reportes_tab.dart';
 import '../supervisores/puntualidad_tab.dart';
@@ -35,7 +37,7 @@ class PanelJefeRegionalPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Jefe regional', perfil: perfil),
-          actions: const [BotonSalir()],
+          actions: const [BotonMisReportesAusencia(), BotonSalir()],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Mi ronda'),

@@ -8,12 +8,23 @@
 // Arriba, el resumen "Presentes X de Y" (Y = dotación requerida del puesto).
 // Presentes y tardes muestran su cupo ("Cupo 001", lo asigna el servidor);
 // después de marcarlos se abre un aviso corto con foto, cupo y llegada.
+// Al abrir se leen las ausencias justificadas del puesto
+// (ausencias_del_puesto): esos guardias llevan el chip "Incapacidad hasta
+// DD/MM" y solo la opción de escanear el carnet si sí llegaron. Si no se
+// pueden leer, la lista funciona como antes.
+// Menú del guardia: "Reportar incapacidad o fallecimiento". El diálogo de
+// "Ausente" avisa que la tercera falta seguida sin justificar da de baja.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/tema.dart';
+import '../ausencias/ausencias_service.dart';
+import '../ausencias/ausencias_widgets.dart';
 import '../guardias/guardias_widgets.dart' show FotoGuardia;
+import '../reportes_ausencia/reportar_ausencia_page.dart';
+import '../reportes_ausencia/reportes_ausencia_service.dart'
+    show avisoTerceraFalta;
 import 'escanear_carnet_page.dart';
 import 'foto_en_vivo.dart';
 import 'lista_service.dart';
@@ -56,14 +67,34 @@ class PasarListaState extends State<PasarLista> {
   /// URL firmada por ruta de foto (se pide una sola vez).
   final _urls = <String, Future<String>>{};
 
+  /// Ausencias justificadas de hoy por guardia_id (vacío si no se pudo leer).
+  Map<String, AusenciaPuesto> _ausencias = const {};
+
   @override
   void initState() {
     super.initState();
     recargar();
+    _cargarAusencias();
   }
 
-  /// Guardias en turno que faltan por marcar (solo para avisar).
-  int get sinMarcar => contarSinMarcar(_lista);
+  Future<void> _cargarAusencias() async {
+    try {
+      final a = await const AusenciasService().delPuesto(widget.puestoId);
+      if (mounted) setState(() => _ausencias = a);
+    } catch (_) {
+      // Sin ausencias: la pantalla sigue funcionando como antes.
+    }
+  }
+
+  AusenciaPuesto? _justificado(GuardiaEnLista g) =>
+      g.guardiaId.isEmpty ? null : _ausencias[g.guardiaId];
+
+  /// Guardias en turno que faltan por marcar (solo para avisar). Los
+  /// justificados no hace falta marcarlos.
+  int get sinMarcar => contarSinMarcar([
+    for (final g in _lista)
+      if (_justificado(g) == null) g,
+  ]);
 
   /// Vuelve a leer la lista. Si falla, la lista anterior se queda igual.
   Future<void> recargar() async {
@@ -199,6 +230,22 @@ class PasarListaState extends State<PasarLista> {
     });
   }
 
+  Future<void> _reportar(GuardiaEnLista g) async {
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReportarAusenciaPage(
+          guardiaId: g.guardiaId,
+          guardiaNombre: g.nombre,
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reporte enviado. RRHH lo verificará.')),
+      );
+    }
+  }
+
   /// Aviso corto después de marcar presente o tardó.
   Future<void> _mostrarCupo(GuardiaEnLista g) {
     return showDialog<void>(
@@ -273,7 +320,8 @@ class PasarListaState extends State<PasarLista> {
       context: context,
       builder: (_) => _DialogoTexto(
         titulo: 'Ausente',
-        descripcion: 'Motivo de la ausencia de ${g.nombre}.',
+        descripcion:
+            'Motivo de la ausencia de ${g.nombre}.\n\n$avisoTerceraFalta',
         etiqueta: 'Motivo',
         numerico: false,
         validar: (t) =>
@@ -332,6 +380,7 @@ class PasarListaState extends State<PasarLista> {
     final ocupadoAqui = _ocupadoEn == g.asignacionId;
     final bloqueado = _ocupadoEn != null || _cargando;
     final sinCarnet = _sinCarnet.contains(g.asignacionId);
+    final justificado = _justificado(g);
 
     final String aviso;
     final Color colorAviso;
@@ -372,6 +421,20 @@ class PasarListaState extends State<PasarLista> {
                           ),
                         ),
                         if (!pendiente && g.sinCarnet) const Text('Sin carnet'),
+                        if (justificado != null) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: ChipTipoAusencia(
+                              tipo: justificado.tipo,
+                              texto: justificado.texto,
+                            ),
+                          ),
+                          if (pendiente)
+                            Text(
+                              textoNoHaceFaltaMarcar,
+                              style: tema.textTheme.bodySmall,
+                            ),
+                        ],
                         if (g.cupo != null &&
                             g.estado != EstadoAsistencia.ausente)
                           Padding(
@@ -395,9 +458,34 @@ class PasarListaState extends State<PasarLista> {
                     ),
                   ),
                   _chipEstado(context, g),
+                  if (g.guardiaId.isNotEmpty)
+                    PopupMenuButton<String>(
+                      tooltip: 'Más opciones',
+                      enabled: !bloqueado,
+                      onSelected: (_) => _reportar(g),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: 'reportar',
+                          child: ListTile(
+                            leading: Icon(Icons.medical_information_outlined),
+                            title: Text('Reportar incapacidad o fallecimiento'),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
-              if (pendiente && activo) ...[
+              if (pendiente && activo && justificado != null) ...[
+                const SizedBox(height: 10),
+                // Justificado: solo si sí llegó, escaneando su carnet.
+                OutlinedButton.icon(
+                  onPressed: bloqueado
+                      ? null
+                      : () => _marcarPresente(g, tarde: false),
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Sí llegó: escanear carnet'),
+                ),
+              ] else if (pendiente && activo) ...[
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,

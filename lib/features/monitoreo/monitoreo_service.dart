@@ -22,6 +22,9 @@ const tiposAlerta = [
   'visita_corta',
   'ronda_incompleta',
   'reporte_jefe',
+  'baja_automatica',
+  'guardia_riesgo_baja',
+  'reporte_ausencia',
 ];
 
 String nombreTipoAlerta(String tipo) => switch (tipo) {
@@ -36,14 +39,36 @@ String nombreTipoAlerta(String tipo) => switch (tipo) {
   'dotacion_baja' => 'Dotación baja',
   'ronda_incompleta' => 'Ronda incompleta',
   'reporte_jefe' => 'Reporte de jefe',
+  'baja_automatica' => 'Baja automática',
+  'guardia_riesgo_baja' => 'Riesgo de baja',
+  'reporte_ausencia' => 'Reporte de ausencia',
   _ => tipo,
 };
+
+/// Explicación corta de las alertas de bajas y reportes (vacío en las demás).
+String descripcionTipoAlerta(String tipo) => switch (tipo) {
+  'baja_automatica' =>
+    'El guardia fue dado de baja por 3 faltas seguidas sin justificar.',
+  'guardia_riesgo_baja' => 'Lleva 2 días seguidos de falta.',
+  'reporte_ausencia' => 'Pendiente de verificar por RRHH.',
+  _ => '',
+};
+
+/// Color de la alerta en pantalla.
+enum TonoAlerta { rojo, naranja, azul }
+
+TonoAlerta tonoAlerta(String tipo) => tipo == 'reporte_ausencia'
+    ? TonoAlerta.azul
+    : esAlertaRoja(tipo)
+    ? TonoAlerta.rojo
+    : TonoAlerta.naranja;
 
 /// Tipos que se muestran en rojo.
 bool esAlertaRoja(String tipo) =>
     tipo == 'novedad_grave' ||
     tipo == 'salida_fuera_radio' ||
-    tipo == 'reporte_jefe';
+    tipo == 'reporte_jefe' ||
+    tipo == 'baja_automatica';
 
 /// Tipos de alerta cuyo responsable es un jefe regional.
 bool esAlertaDeJefe(String tipo) =>

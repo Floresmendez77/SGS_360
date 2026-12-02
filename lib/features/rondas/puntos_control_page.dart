@@ -15,7 +15,10 @@ import 'rondas_service.dart';
 import 'rondas_widgets.dart';
 
 class PuntosControlPage extends StatefulWidget {
-  const PuntosControlPage({super.key});
+  /// Puesto ya elegido (desde Administración).
+  final Puesto? puestoInicial;
+
+  const PuntosControlPage({super.key, this.puestoInicial});
 
   @override
   State<PuntosControlPage> createState() => _PuntosControlPageState();
@@ -38,6 +41,12 @@ class _PuntosControlPageState extends State<PuntosControlPage> {
   @override
   void initState() {
     super.initState();
+    final inicial = widget.puestoInicial;
+    if (inicial != null) {
+      _puesto = inicial;
+      _puestos = [inicial];
+      _cargar();
+    }
     _cargarPuestos();
   }
 
@@ -48,7 +57,18 @@ class _PuntosControlPageState extends State<PuntosControlPage> {
     });
     try {
       final p = await const GuardiasService().puestosActivos();
-      if (mounted) setState(() => _puestos = p);
+      final elegido = _puesto;
+      if (mounted) {
+        setState(() {
+          // El puesto elegido se mantiene aunque esté inactivo.
+          _puestos = elegido == null || p.any((x) => x.id == elegido.id)
+              ? p
+              : [elegido, ...p];
+          if (elegido != null) {
+            _puesto = _puestos.firstWhere((x) => x.id == elegido.id);
+          }
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _errorPuestos = mensajeDeError(e));
     } finally {

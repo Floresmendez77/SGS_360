@@ -92,7 +92,12 @@ class _FaltistasPuestoPageState extends State<FaltistasPuestoPage> {
                 'Presentes ${textoXdeY(p.presentes, p.dotacionRequerida)} '
                 'requeridos',
               ),
-              subtitle: Text(fechaCorta(widget.fecha)),
+              subtitle: Text(
+                p.justificados > 0
+                    ? '${fechaCorta(widget.fecha)} · '
+                          '${textoJustificados(p.justificados)}'
+                    : fechaCorta(widget.fecha),
+              ),
             ),
             if (_cargando) const LinearProgressIndicator(),
             Padding(

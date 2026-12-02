@@ -1,19 +1,25 @@
 // lib/features/monitoreo/panel_monitoreo_page.dart
 // Panel de monitoreo (roles monitoreo y jefe_operaciones, misma vista):
 // pestañas Alertas, Dotación, Supervisores, Rondas, Reportes de jefes,
-// Visitas de hoy y Guardias. En la barra: Mapa y, para jefe_operaciones,
+// Visitas de hoy y Guardias. En la barra: Mapa, Administración y el menú
+// con Ausencias y Reportes de ausencia (solo lectura), Bajas (con "Revisar
+// bajas"; jefe_operaciones también reactiva) y, para jefe_operaciones,
 // Faltas del período.
 import 'package:material_ui/material_ui.dart';
 
+import '../admin/admin_page.dart';
+import '../ausencias/ausencias_page.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
+import '../bajas/bajas_page.dart';
 import '../dotacion/dotacion_service.dart' show puedeFijarDotacion;
 import '../dotacion/dotacion_tab.dart';
 import '../faltas/faltas_periodo_page.dart';
 import '../guardias/guardias_tab.dart';
 import '../mapa/mapa_page.dart';
 import '../reportes/reportes_jefes_tab.dart';
+import '../reportes_ausencia/reportes_ausencia_page.dart';
 import '../rondas/rondas_tab.dart';
 import '../supervisores/supervisores_tab.dart';
 import 'alertas_tab.dart';
@@ -38,6 +44,10 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
     super.dispose();
   }
 
+  void _abrir(Widget pagina) {
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => pagina));
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -53,14 +63,46 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                 context,
               ).push<void>(MaterialPageRoute(builder: (_) => const MapaPage())),
             ),
-            if (widget.perfil.rol == 'jefe_operaciones')
-              IconButton(
-                tooltip: 'Faltas del período',
-                icon: const Icon(Icons.event_busy),
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(builder: (_) => const FaltasPeriodoPage()),
+            IconButton(
+              tooltip: 'Administración',
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              onPressed: () => _abrir(const AdminPage()),
+            ),
+            PopupMenuButton<Widget>(
+              tooltip: 'Más opciones',
+              onSelected: _abrir,
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: AusenciasPage(),
+                  child: ListTile(
+                    leading: Icon(Icons.event_available),
+                    title: Text('Ausencias'),
+                  ),
                 ),
-              ),
+                const PopupMenuItem(
+                  value: ReportesAusenciaPage(titulo: 'Reportes de ausencia'),
+                  child: ListTile(
+                    leading: Icon(Icons.medical_information_outlined),
+                    title: Text('Reportes de ausencia'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: BajasPage(rol: widget.perfil.rol),
+                  child: const ListTile(
+                    leading: Icon(Icons.person_remove),
+                    title: Text('Bajas'),
+                  ),
+                ),
+                if (widget.perfil.rol == 'jefe_operaciones')
+                  const PopupMenuItem(
+                    value: FaltasPeriodoPage(),
+                    child: ListTile(
+                      leading: Icon(Icons.event_busy),
+                      title: Text('Faltas del período'),
+                    ),
+                  ),
+              ],
+            ),
             const BotonSalir(),
           ],
           bottom: TabBar(

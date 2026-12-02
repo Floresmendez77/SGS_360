@@ -1,0 +1,113 @@
+// lib/features/administracion/panel_administracion_page.dart
+// Panel del rol "administracion": pestañas Planilla (por región, exportar
+// Excel y PDF, cerrar planilla), Bajas (resumen y lista, sin reactivar) y
+// Ausencias (ausencias registradas y reportes de incapacidad o
+// fallecimiento, solo lectura). En la barra: Faltas del período y Faltantes
+// de hoy.
+import 'package:material_ui/material_ui.dart';
+
+import '../ausencias/ausencias_page.dart';
+import '../auth/auth_service.dart';
+import '../auth/boton_salir.dart';
+import '../auth/titulo_panel.dart';
+import '../bajas/bajas_page.dart';
+import '../faltas/faltantes_card.dart';
+import '../faltas/faltas_periodo_page.dart';
+import '../reportes_ausencia/reportes_ausencia_page.dart';
+import 'planilla_admin_tab.dart';
+
+class PanelAdministracionPage extends StatelessWidget {
+  final Perfil perfil;
+
+  const PanelAdministracionPage({super.key, required this.perfil});
+
+  void _abrir(BuildContext context, Widget pagina) =>
+      Navigator.of(context)
+          .push<void>(MaterialPageRoute(builder: (_) => pagina));
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: TituloPanel(seccion: 'Administración', perfil: perfil),
+          actions: [
+            IconButton(
+              tooltip: 'Faltas del período',
+              icon: const Icon(Icons.event_busy),
+              onPressed: () => _abrir(context, const FaltasPeriodoPage()),
+            ),
+            IconButton(
+              tooltip: 'Faltantes de hoy',
+              icon: const Icon(Icons.group_off_outlined),
+              onPressed: () => _abrir(context, const FaltantesHoyPage()),
+            ),
+            const BotonSalir(),
+          ],
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Planilla'),
+              Tab(text: 'Bajas'),
+              Tab(text: 'Ausencias'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            const PlanillaAdminTab(),
+            BajasPage(rol: perfil.rol, embebida: true),
+            const _AusenciasLectura(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Faltantes de hoy" en pantalla completa (la tarjeta del Paso 13).
+class FaltantesHoyPage extends StatelessWidget {
+  const FaltantesHoyPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Faltantes de hoy')),
+    body: ListView(
+      padding: const EdgeInsets.all(12),
+      children: const [FaltantesCard()],
+    ),
+  );
+}
+
+class _AusenciasLectura extends StatelessWidget {
+  const _AusenciasLectura();
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          Material(
+            color: esquema.surfaceContainerLow,
+            child: const TabBar(
+              tabs: [
+                Tab(text: 'Registradas'),
+                Tab(text: 'Reportes'),
+              ],
+            ),
+          ),
+          const Expanded(
+            child: TabBarView(
+              children: [
+                AusenciasPage(embebida: true),
+                ReportesAusenciaPage(embebida: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
