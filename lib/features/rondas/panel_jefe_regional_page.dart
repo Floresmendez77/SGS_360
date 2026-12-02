@@ -1,7 +1,8 @@
 // lib/features/rondas/panel_jefe_regional_page.dart
 // Panel del jefe regional: pestañas "Mi ronda" (paradas de hoy, iniciar y
 // continuar rondas) y "Supervisores" (paradas del día y cumplimiento del
-// mes, reutilizando el Paso 11; el servidor limita todo a su región).
+// mes, reutilizando el Paso 11; el servidor limita todo a su región) y
+// "Reportes" (sus reportes del día y "Nuevo reporte").
 // Al abrir, si hay una ronda en curso, va directo a ella.
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,7 @@ import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../monitoreo/comunes.dart';
+import '../reportes/mis_reportes_tab.dart';
 import '../supervisores/puntualidad_tab.dart';
 import '../supervisores/supervisores_tab.dart';
 import 'escaner_qr_page.dart';
@@ -29,7 +31,7 @@ class PanelJefeRegionalPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Jefe regional', perfil: perfil),
@@ -38,6 +40,7 @@ class PanelJefeRegionalPage extends StatelessWidget {
             tabs: [
               Tab(text: 'Mi ronda'),
               Tab(text: 'Supervisores'),
+              Tab(text: 'Reportes'),
             ],
           ),
         ),
@@ -45,6 +48,7 @@ class PanelJefeRegionalPage extends StatelessWidget {
           children: [
             MiRondaTab(perfil: perfil),
             const _SupervisoresJefeTab(),
+            MisReportesTab(perfil: perfil),
           ],
         ),
       ),

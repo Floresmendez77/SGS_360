@@ -16,7 +16,9 @@ import '../../core/fecha_honduras.dart';
 import '../../core/tema.dart';
 import '../../core/ubicacion.dart';
 import '../auth/boton_salir.dart';
+import '../guardias/guardias_service.dart' show Puesto;
 import '../monitoreo/comunes.dart';
+import '../reportes/nuevo_reporte_page.dart';
 import 'escaner_qr_page.dart';
 import 'rondas_service.dart';
 import 'rondas_widgets.dart';
@@ -171,6 +173,26 @@ class _RondaEnCursoPageState extends State<RondaEnCursoPage>
       if (mounted) setState(() => _progreso = null);
     }
     if (mounted) await _cargar();
+  }
+
+  // ---------- Reportar ----------
+
+  Future<void> _reportar() async {
+    final parada = _parada;
+    if (parada == null) return;
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => NuevoReportePage(
+          regionId: parada.regionId,
+          puestoFijo: Puesto(parada.puestoId, widget.puestoNombre),
+          rondaId: widget.rondaId,
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Reporte enviado.')));
+    }
   }
 
   // ---------- Terminar ----------
@@ -456,10 +478,24 @@ class _RondaEnCursoPageState extends State<RondaEnCursoPage>
               label: const Text('Escanear siguiente punto'),
             ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _ocupado || _parada == null ? null : _terminar,
-              icon: const Icon(Icons.flag_outlined),
-              label: const Text('Terminar ronda'),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _ocupado || _parada == null ? null : _reportar,
+                    icon: const Icon(Icons.edit_note),
+                    label: const Text('Reportar novedad'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _ocupado || _parada == null ? null : _terminar,
+                    icon: const Icon(Icons.flag_outlined),
+                    label: const Text('Terminar ronda'),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
