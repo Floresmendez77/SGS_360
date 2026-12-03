@@ -10,6 +10,8 @@ import '../../core/responsivo.dart';
 import '../../core/tabla.dart';
 import '../monitoreo/comunes.dart';
 import '../rrhh/rrhh_service.dart' show coincideNombre;
+import '../expedientes/expediente_page.dart' show abrirExpediente;
+import '../expedientes/expedientes_modelos.dart' show puedeEditarExpedientes;
 import 'detalle_guardia_page.dart';
 import 'guardias_service.dart';
 import 'guardias_widgets.dart';
@@ -81,6 +83,11 @@ class _GuardiasTabState extends State<GuardiasTab>
     if (mounted) await _cargar();
   }
 
+  bool get _llenaExpedientes => puedeEditarExpedientes(widget.rol);
+
+  Future<void> _expediente(GuardiaResumen g) =>
+      abrirExpediente(context, guardiaId: g.id, nombre: g.nombre);
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -125,6 +132,7 @@ class _GuardiasTabState extends State<GuardiasTab>
                         titulo: 'Foto',
                         ancho: 64,
                         flex: 1,
+                        exportable: false,
                         ordenable: false,
                         texto: (_) => '',
                         celda: (_, g) => FotoGuardia(
@@ -157,6 +165,20 @@ class _GuardiasTabState extends State<GuardiasTab>
                         celda: (_, g) =>
                             g.activo ? const Text('Activo') : const ChipBaja(),
                       ),
+                      if (_llenaExpedientes)
+                        ColumnaTabla(
+                          titulo: 'Expediente',
+                          ancho: 190,
+                          flex: 3,
+                          ordenable: false,
+                          exportable: false,
+                          texto: (_) => '',
+                          celda: (_, g) => TextButton.icon(
+                            onPressed: () => _expediente(g),
+                            icon: const Icon(Icons.folder_shared_outlined),
+                            label: const Text('Llenar expediente'),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -214,7 +236,13 @@ class _GuardiasTabState extends State<GuardiasTab>
                       g.puesto ?? 'Sin puesto vigente',
                     ].join(' · '),
                   ),
-                  trailing: g.activo
+                  trailing: _llenaExpedientes
+                      ? IconButton(
+                          tooltip: 'Llenar expediente',
+                          icon: const Icon(Icons.folder_shared_outlined),
+                          onPressed: () => _expediente(g),
+                        )
+                      : g.activo
                       ? const Icon(Icons.chevron_right)
                       : const ChipBaja(),
                   onTap: () => _abrir(g),

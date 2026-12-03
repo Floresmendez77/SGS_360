@@ -376,6 +376,71 @@ class DatosExpediente {
   };
 }
 
+// ---------- Banco y tipo de puesto (Paso 17b) ----------
+
+/// Cuentas para pago: BAC, Ficohsa, ambas o ninguna. Se guarda en
+/// cuenta_bac y cuenta_ficohsa (sin columnas nuevas).
+enum BancoPago { bac, ficohsa, ambos, sinCuenta }
+
+String nombreBanco(BancoPago b) => switch (b) {
+  BancoPago.bac => 'BAC',
+  BancoPago.ficohsa => 'Ficohsa',
+  BancoPago.ambos => 'Ambos',
+  BancoPago.sinCuenta => 'Sin cuenta',
+};
+
+BancoPago bancoDe(String? cuentaBac, String? cuentaFicohsa) {
+  final bac = (cuentaBac ?? '').trim().isNotEmpty;
+  final fic = (cuentaFicohsa ?? '').trim().isNotEmpty;
+  if (bac && fic) return BancoPago.ambos;
+  if (bac) return BancoPago.bac;
+  if (fic) return BancoPago.ficohsa;
+  return BancoPago.sinCuenta;
+}
+
+bool pideCuentaBac(BancoPago b) => b == BancoPago.bac || b == BancoPago.ambos;
+bool pideCuentaFicohsa(BancoPago b) =>
+    b == BancoPago.ficohsa || b == BancoPago.ambos;
+
+/// Las cuentas del banco elegido son obligatorias. Devuelve
+/// {'bac': error, 'ficohsa': error}.
+Map<String, String> validarCuentasBanco(
+  BancoPago banco,
+  String bac,
+  String ficohsa,
+) {
+  final e = <String, String>{};
+  String? revisar(String texto) => texto.trim().isEmpty
+      ? 'Escribe el número de cuenta.'
+      : validarCuenta(texto);
+  if (pideCuentaBac(banco)) {
+    final x = revisar(bac);
+    if (x != null) e['bac'] = x;
+  }
+  if (pideCuentaFicohsa(banco)) {
+    final x = revisar(ficohsa);
+    if (x != null) e['ficohsa'] = x;
+  }
+  return e;
+}
+
+/// Opciones del desplegable "Tipo de puesto". Un valor guardado antes que
+/// no esté aquí se conserva y se muestra igual.
+const tiposPuesto = [
+  'Fijo',
+  'Relevista',
+  'Volante',
+  'Temporal',
+  'Escolta',
+  'Supervisor',
+];
+
+/// Opciones para el desplegable, incluyendo el valor actual si es otro.
+List<String> opcionesTipoPuesto(String? actual) {
+  final a = (actual ?? '').trim();
+  return [...tiposPuesto, if (a.isNotEmpty && !tiposPuesto.contains(a)) a];
+}
+
 String nombreGenero(String? g) => switch (g) {
   'masculino' => 'Masculino',
   'femenino' => 'Femenino',

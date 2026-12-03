@@ -5,6 +5,7 @@
 // arman las filas del Excel y del PDF (la misma tabla en los tres lugares).
 // cerrar_planilla también la puede usar administracion; sus errores se
 // muestran tal cual.
+import '../../core/fecha_honduras.dart';
 import '../../core/supabase.dart';
 import '../bajas/bajas_service.dart' show motivoCortoBaja, textoPagarHasta;
 
@@ -82,6 +83,21 @@ class FilaPlanilla {
   String get pagarHasta => fechaBaja == null ? '' : textoPagarHasta(fechaBaja!);
 
   String get motivoCorto => motivoCortoBaja(tipoBaja, motivoBaja);
+
+  /// Columna "Observaciones" (Paso 17b): sin salario, días justificados,
+  /// días de descuento y fecha de baja.
+  String get observaciones => [
+    if (sinSalario || salarioDiario == null) 'Sin salario fijado',
+    if (diasJustificados > 0)
+      diasJustificados == 1
+          ? '1 día justificado'
+          : '$diasJustificados días justificados',
+    if (diasDescuento > 0)
+      diasDescuento == 1
+          ? '1 día de descuento'
+          : '$diasDescuento días de descuento',
+    if (deBaja && fechaBaja != null) 'Baja el ${fechaCorta(fechaBaja!)}',
+  ].join(' · ');
 
   /// Texto del estado para Excel y PDF.
   String get estadoTexto => !deBaja
@@ -235,6 +251,7 @@ const columnasPlanilla = [
   'Bruto',
   'Descuento',
   'Neto',
+  'Observaciones',
 ];
 
 const columnasResumen = [
@@ -278,6 +295,7 @@ List<Object?> _totalesComoCeldas(
   t.bruto,
   t.descuento,
   t.neto,
+  '',
 ];
 
 /// Hoja de una región: encabezados; por puesto, su título, sus guardias y
@@ -301,6 +319,7 @@ List<FilaExcel> filasHojaRegion(GrupoRegion r) => [
         f.bruto,
         f.descuento,
         f.neto,
+        f.observaciones,
       ]),
     FilaExcel(
       TipoFilaExcel.subtotal,

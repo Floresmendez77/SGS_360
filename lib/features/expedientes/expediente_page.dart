@@ -5,6 +5,8 @@
 // (el servidor reemplaza lo anterior). Administración lo abre en solo
 // lectura: cuentas y DNI enmascarados con opción de mostrarlos, y puede ver
 // los archivos.
+// Paso 17b: banco BAC / Ficohsa / Ambos / Sin cuenta (solo se piden las
+// cuentas del banco elegido) y "Tipo de puesto" como desplegable.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +14,8 @@ import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../guardias/guardias_logica.dart' show dniConGuiones, normalizarDni;
+import '../guardias/guardias_service.dart';
+import '../guardias/guardias_tab.dart' show coincideGuardia;
 import '../monitoreo/comunes.dart';
 import 'documento_sheet.dart';
 import 'expedientes_modelos.dart';
@@ -51,6 +55,7 @@ class _ExpedientePageState extends State<ExpedientePage> {
   final _reemplazoDni = TextEditingController();
   final _motivoRenuncia = TextEditingController();
   String? _genero;
+  BancoPago _banco = BancoPago.sinCuenta;
   String? _nacimiento;
   String? _ingreso;
 
@@ -106,6 +111,7 @@ class _ExpedientePageState extends State<ExpedientePage> {
 
   void _llenar(DatosExpediente? d) {
     _genero = d?.genero;
+    _banco = bancoDe(d?.cuentaBac, d?.cuentaFicohsa);
     _nacimiento = d?.fechaNacimiento;
     _ingreso = d?.fechaIngreso;
     _tipoPuesto.text = d?.tipoPuesto ?? '';
@@ -127,8 +133,9 @@ class _ExpedientePageState extends State<ExpedientePage> {
     plazaJefe: _plazaJefe.text,
     reemplazoNombre: _reemplazoNombre.text,
     reemplazoDni: _reemplazoDni.text,
-    cuentaBac: _bac.text,
-    cuentaFicohsa: _ficohsa.text,
+    // Solo se guardan las cuentas del banco elegido.
+    cuentaBac: pideCuentaBac(_banco) ? _bac.text : null,
+    cuentaFicohsa: pideCuentaFicohsa(_banco) ? _ficohsa.text : null,
     motivoRenuncia: _motivoRenuncia.text,
   );
 
@@ -356,7 +363,25 @@ class _ExpedientePageState extends State<ExpedientePage> {
             alBorrar: lectura ? null : () => setState(() => _ingreso = null),
           ),
           const SizedBox(height: 12),
-          _texto(_tipoPuesto, 'Tipo de puesto', Icons.work_outline),
+          DropdownButtonFormField<String?>(
+            key: ValueKey('tipo-${_tipoPuesto.text}'),
+            initialValue: _tipoPuesto.text.trim().isEmpty
+                ? null
+                : _tipoPuesto.text.trim(),
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Tipo de puesto',
+              prefixIcon: Icon(Icons.work_outline),
+            ),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Sin dato')),
+              for (final t in opcionesTipoPuesto(_tipoPuesto.text))
+                DropdownMenuItem(value: t, child: Text(t)),
+            ],
+            onChanged: lectura
+                ? null
+                : (v) => setState(() => _tipoPuesto.text = v ?? ''),
+          ),
           const SizedBox(height: 12),
           _texto(_proyecto, 'Proyecto', Icons.business_outlined),
           const SizedBox(height: 12),
@@ -414,14 +439,38 @@ class _ExpedientePageState extends State<ExpedientePage> {
                 ),
             ],
           ),
+          Text('Banco', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          SegmentedButton<BancoPago>(
+            segments: [
+              for (final b in BancoPago.values)
+                ButtonSegment(value: b, label: Text(nombreBanco(b))),
+            ],
+            selected: {_banco},
+            onSelectionChanged: lectura
+                ? null
+                : (s) => setState(() => _banco = s.first),
+          ),
+          const SizedBox(height: 12),
           if (ocultar) ...[
-            _Sensible('Cuenta BAC', enmascarar(_bac.text)),
-            _Sensible('Cuenta Ficohsa', enmascarar(_ficohsa.text)),
+            if (pideCuentaBac(_banco))
+              _Sensible('Cuenta BAC', enmascarar(_bac.text)),
+            if (pideCuentaFicohsa(_banco))
+              _Sensible('Cuenta Ficohsa', enmascarar(_ficohsa.text)),
           ] else ...[
-            _cuenta(_bac, 'Cuenta BAC'),
-            const SizedBox(height: 12),
-            _cuenta(_ficohsa, 'Cuenta Ficohsa'),
+            if (pideCuentaBac(_banco)) ...[
+              _cuenta(_bac, 'Cuenta BAC', 'bac'),
+              const SizedBox(height: 12),
+            ],
+            if (pideCuentaFicohsa(_banco))
+              _cuenta(_ficohsa, 'Cuenta Ficohsa', 'ficohsa'),
           ],
+          if (_banco == BancoPago.sinCuenta)
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.info_outline),
+              title: Text('Sin cuenta bancaria: se le paga por otro medio.'),
+            ),
           const SizedBox(height: 20),
           const _Titulo('Reemplazo de', Icons.swap_horiz),
           if (ocultar) ...[
@@ -482,21 +531,23 @@ class _ExpedientePageState extends State<ExpedientePage> {
     );
   }
 
-  Widget _cuenta(TextEditingController c, String etiqueta) => TextFormField(
-    controller: c,
-    readOnly: widget.soloLectura,
-    keyboardType: TextInputType.number,
-    inputFormatters: [
-      FilteringTextInputFormatter.digitsOnly,
-      LengthLimitingTextInputFormatter(30),
-    ],
-    decoration: InputDecoration(
-      labelText: etiqueta,
-      prefixIcon: const Icon(Icons.credit_card),
-      helperText: widget.soloLectura ? null : 'Solo números',
-    ),
-    validator: (v) => validarCuenta(v ?? ''),
-  );
+  Widget _cuenta(TextEditingController c, String etiqueta, String clave) =>
+      TextFormField(
+        controller: c,
+        readOnly: widget.soloLectura,
+        keyboardType: TextInputType.number,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(30),
+        ],
+        decoration: InputDecoration(
+          labelText: etiqueta,
+          prefixIcon: const Icon(Icons.credit_card),
+          helperText: widget.soloLectura ? null : 'Solo números',
+        ),
+        validator: (_) =>
+            validarCuentasBanco(_banco, _bac.text, _ficohsa.text)[clave],
+      );
 }
 
 // ---------- Paso 3: documentos ----------
@@ -844,4 +895,151 @@ class _Sensible extends StatelessWidget {
     title: Text(etiqueta),
     subtitle: Text(valor.isEmpty ? 'Sin dato' : valor),
   );
+}
+
+// ---------- Abrir y "+ Nuevo expediente" (Paso 17b) ----------
+
+/// Abre el expediente de un guardia (RRHH lo llena; Administración lee).
+Future<void> abrirExpediente(
+  BuildContext context, {
+  required String guardiaId,
+  required String nombre,
+  bool soloLectura = false,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute(
+    builder: (_) => ExpedientePage(
+      guardiaId: guardiaId,
+      nombre: nombre,
+      soloLectura: soloLectura,
+    ),
+  ),
+);
+
+/// "+ Nuevo expediente": elegir el guardia (activos) y abrir su
+/// expediente para llenarlo.
+Future<void> nuevoExpediente(BuildContext context) async {
+  final g = await mostrarFormulario<GuardiaResumen>(
+    context,
+    builder: (_) => const _ElegirGuardia(),
+  );
+  if (g == null || !context.mounted) return;
+  await abrirExpediente(context, guardiaId: g.id, nombre: g.nombre);
+}
+
+class _ElegirGuardia extends StatefulWidget {
+  const _ElegirGuardia();
+
+  @override
+  State<_ElegirGuardia> createState() => _ElegirGuardiaState();
+}
+
+class _ElegirGuardiaState extends State<_ElegirGuardia> {
+  final _buscar = TextEditingController();
+  List<GuardiaResumen>? _guardias;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
+
+  Future<void> _cargar() async {
+    setState(() => _error = null);
+    try {
+      final l = await const GuardiasService().listar();
+      if (mounted) {
+        setState(() => _guardias = l.where((g) => g.activo).toList());
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = mensajeDeError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = _buscar.text.trim();
+    final todos = _guardias ?? const <GuardiaResumen>[];
+    final r = texto.isEmpty
+        ? todos.take(50).toList()
+        : todos.where((g) => coincideGuardia(g, texto)).take(50).toList();
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SizedBox(
+          height: 520,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Nuevo expediente',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 4),
+              const Text('Elige el guardia para llenar su expediente.'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _buscar,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) {
+                  if (r.isNotEmpty) Navigator.pop(context, r.first);
+                },
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  labelText: 'Buscar por nombre o carnet',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (_guardias == null && _error == null)
+                const LinearProgressIndicator(),
+              if (_error != null) CajaError(_error!, alReintentar: _cargar),
+              Expanded(
+                child: _guardias != null && r.isEmpty
+                    ? const Center(
+                        child: Text('Ningún guardia activo coincide.'),
+                      )
+                    : ListView(
+                        children: [
+                          for (final g in r)
+                            ListTile(
+                              leading: const Icon(Icons.person_outline),
+                              title: Text(g.nombre),
+                              subtitle: Text(
+                                [
+                                  if (g.codigoCarnet.isNotEmpty) g.codigoCarnet,
+                                  g.puesto ?? 'Sin puesto vigente',
+                                ].join(' · '),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => Navigator.pop(context, g),
+                            ),
+                        ],
+                      ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancelar'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

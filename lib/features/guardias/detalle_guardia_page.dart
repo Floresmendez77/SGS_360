@@ -7,6 +7,7 @@
 // jefe_operaciones (monitoreo no los ve).
 // "Reportar incapacidad o fallecimiento" para monitoreo y jefe_operaciones;
 // "Reactivar" (guardia de baja) para rrhh y jefe_operaciones.
+// "Llenar expediente" para rrhh (Paso 17b).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/responsivo.dart';
@@ -14,6 +15,8 @@ import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../bajas/bajas_service.dart' show puedeReactivar;
 import '../bajas/reactivar_guardia.dart';
+import '../expedientes/expediente_page.dart' show abrirExpediente;
+import '../expedientes/expedientes_modelos.dart' show puedeEditarExpedientes;
 import '../llamados/llamados_service.dart';
 import '../llamados/llamados_widgets.dart';
 import '../monitoreo/comunes.dart';
@@ -182,6 +185,15 @@ class _DetalleGuardiaPageState extends State<DetalleGuardiaPage> {
         icon: const Icon(Icons.badge),
         label: const Text('Ver carnet'),
       ),
+      if (puedeEditarExpedientes(widget.rol)) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () =>
+              abrirExpediente(context, guardiaId: g.id, nombre: g.nombre),
+          icon: const Icon(Icons.folder_shared_outlined),
+          label: const Text('Llenar expediente'),
+        ),
+      ],
       if (g.activo) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(

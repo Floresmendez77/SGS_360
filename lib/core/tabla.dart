@@ -2,7 +2,15 @@
 // Tabla de escritorio reutilizable (Paso 17): encabezado fijo, orden por
 // columna (clic en el título), búsqueda, filtros por columna y filas
 // clicables. En el celular las pantallas siguen usando sus tarjetas.
+// Paso 17b: la primera columna queda fija al desplazar a la derecha (nada
+// se corta) y "Exportar Excel" / "Exportar PDF" sacan lo que se ve.
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:material_ui/material_ui.dart';
+
+import 'errores.dart';
+import 'excel_simple.dart';
+import 'exportar.dart';
+import 'pdf_tabla.dart';
 
 /// Una columna de la tabla.
 class ColumnaTabla<T> {
@@ -27,6 +35,9 @@ class ColumnaTabla<T> {
   /// Si es true, aparece un filtro desplegable con los valores de la columna.
   final bool filtrable;
 
+  /// Sale en Excel y PDF (false para columnas de botones o fotos).
+  final bool exportable;
+
   const ColumnaTabla({
     required this.titulo,
     required this.texto,
@@ -37,6 +48,7 @@ class ColumnaTabla<T> {
     this.numerica = false,
     this.ordenable = true,
     this.filtrable = false,
+    this.exportable = true,
   });
 
   Comparable<Object?> claveOrden(T fila) {
@@ -87,6 +99,28 @@ String normalizarBusqueda(String s) => s
     .replaceAll('ü', 'u')
     .replaceAll('ñ', 'n');
 
+/// Alto fijo de cada fila (permite la primera columna fija).
+const altoFilaTabla = 56.0;
+const altoEncabezadoTabla = 48.0;
+
+/// Celdas para exportar: números como números (Excel), lo demás como texto.
+List<List<Object?>> celdasExportar<T>(
+  List<T> filas,
+  List<ColumnaTabla<T>> columnas,
+) => [
+  for (final f in filas)
+    [
+      for (final c in columnas)
+        if (c.exportable) _valorExportar(c, f),
+    ],
+];
+
+Object? _valorExportar<T>(ColumnaTabla<T> c, T f) {
+  final v = c.valor?.call(f);
+  if (c.numerica && v is num) return v;
+  return c.texto(f);
+}
+
 class TablaDatos<T> extends StatefulWidget {
   final List<T> filas;
   final List<ColumnaTabla<T>> columnas;
@@ -102,6 +136,18 @@ class TablaDatos<T> extends StatefulWidget {
   /// Texto cuando no hay filas.
   final String vacio;
 
+  /// Si se da, aparecen "Excel" y "PDF" que exportan lo que se ve (con la
+  /// búsqueda, los filtros y el orden actuales). Es el nombre del archivo
+  /// sin extensión.
+  final String? exportarComo;
+
+  /// Título y subtítulo del PDF (por defecto, el nombre del archivo).
+  final String? tituloExportar;
+  final String? subtituloExportar;
+
+  /// La primera columna queda fija al desplazar a la derecha.
+  final bool primeraFija;
+
   const TablaDatos({
     super.key,
     required this.filas,
@@ -113,6 +159,10 @@ class TablaDatos<T> extends StatefulWidget {
     this.ascendenteInicial = true,
     this.acciones = const [],
     this.vacio = 'No hay datos.',
+    this.exportarComo,
+    this.tituloExportar,
+    this.subtituloExportar,
+    this.primeraFija = true,
   });
 
   @override
@@ -123,16 +173,42 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
   final _buscar = TextEditingController();
   final _horizontal = ScrollController();
   final _vertical = ScrollController();
+  final _verticalFija = ScrollController();
   final _filtros = <int, String>{};
   late int? _orden = widget.ordenInicial;
   late bool _asc = widget.ascendenteInicial;
+  bool _exportando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _vertical.addListener(_sincronizar);
+  }
 
   @override
   void dispose() {
     _buscar.dispose();
     _horizontal.dispose();
     _vertical.dispose();
+    _verticalFija.dispose();
     super.dispose();
+  }
+
+  void _sincronizar() {
+    if (_vertical.hasClients && _verticalFija.hasClients) {
+      final p = _verticalFija.position;
+      _verticalFija.jumpTo(
+        _vertical.offset.clamp(p.minScrollExtent, p.maxScrollExtent),
+      );
+    }
+  }
+
+  void _moverVertical(double delta) {
+    if (!_vertical.hasClients) return;
+    final p = _vertical.position;
+    _vertical.jumpTo(
+      (p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent),
+    );
   }
 
   void _ordenar(int i) => setState(() {
@@ -144,18 +220,74 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
     }
   });
 
+  List<T> get _visibles => procesarFilas(
+    widget.filas,
+    columnas: widget.columnas,
+    buscar: _buscar.text,
+    filtros: _filtros,
+    ordenColumna: _orden,
+    ascendente: _asc,
+  );
+
+  Future<void> _exportar({required bool excel}) async {
+    final base = widget.exportarComo!;
+    final cols = [
+      for (final c in widget.columnas)
+        if (c.exportable) c,
+    ];
+    final filas = _visibles;
+    final encabezados = [for (final c in cols) c.titulo];
+    final mensajero = ScaffoldMessenger.maybeOf(context);
+    setState(() => _exportando = true);
+    try {
+      final nombre = '$base.${excel ? 'xlsx' : 'pdf'}';
+      if (excel) {
+        await exportarArchivo(
+          bytes: excelSimple(
+            hoja: _nombreHoja(widget.tituloExportar ?? base),
+            encabezados: encabezados,
+            filas: celdasExportar(filas, widget.columnas),
+          ),
+          nombre: nombre,
+          mime: mimeExcel,
+        );
+      } else {
+        final bytes = await pdfTabla(
+          titulo: widget.tituloExportar ?? base,
+          subtitulo: widget.subtituloExportar,
+          encabezados: encabezados,
+          filas: [
+            for (final f in filas) [for (final c in cols) c.texto(f)],
+          ],
+          numericas: {
+            for (var i = 0; i < cols.length; i++)
+              if (cols[i].numerica) i,
+          },
+        );
+        await exportarArchivo(bytes: bytes, nombre: nombre, mime: mimePdf);
+      }
+      final aviso = textoExportado(nombre);
+      if (aviso.isNotEmpty) {
+        mensajero?.showSnackBar(SnackBar(content: Text(aviso)));
+      }
+    } catch (e) {
+      mensajero?.showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
+    } finally {
+      if (mounted) setState(() => _exportando = false);
+    }
+  }
+
+  static String _nombreHoja(String s) {
+    final t = s.replaceAll(RegExp(r'[\[\]:*?/\\]'), ' ').trim();
+    if (t.isEmpty) return 'Datos';
+    return t.length > 31 ? t.substring(0, 31) : t;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final cols = widget.columnas;
-    final filas = procesarFilas(
-      widget.filas,
-      columnas: cols,
-      buscar: _buscar.text,
-      filtros: _filtros,
-      ordenColumna: _orden,
-      ascendente: _asc,
-    );
+    final filas = _visibles;
     final filtrables = [
       for (var i = 0; i < cols.length; i++)
         if (cols[i].filtrable) i,
@@ -187,6 +319,18 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
           ),
         for (final i in filtrables) _filtro(i),
         ...widget.acciones,
+        if (widget.exportarComo != null) ...[
+          FilledButton.tonalIcon(
+            onPressed: _exportando ? null : () => _exportar(excel: true),
+            icon: const Icon(Icons.table_view),
+            label: const Text('Exportar Excel'),
+          ),
+          FilledButton.tonalIcon(
+            onPressed: _exportando ? null : () => _exportar(excel: false),
+            icon: const Icon(Icons.picture_as_pdf),
+            label: const Text('Exportar PDF'),
+          ),
+        ],
         Text(
           filas.length == widget.filas.length
               ? '${filas.length} filas'
@@ -212,6 +356,7 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
                 controller: acotada ? _vertical : null,
                 shrinkWrap: !acotada,
                 physics: acotada ? null : const NeverScrollableScrollPhysics(),
+                itemExtent: altoFilaTabla,
                 itemCount: filas.length,
                 itemBuilder: (context, i) => _fila(context, filas[i], i),
               );
@@ -240,11 +385,42 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
             child: alto == null ? tabla : SizedBox(height: alto, child: tabla),
           ),
         );
+        // Ancho real de la primera columna (incluye el margen izquierdo).
+        final sumaFlex = cols.fold<int>(0, (s, x) => s + x.flex);
+        final anchoPrimera =
+            16 + (ancho - 32) * (cols.isEmpty ? 0 : cols.first.flex) / sumaFlex;
+        final fija = widget.primeraFija && acotada && filas.isNotEmpty;
         final contenido = Card(
           margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
           child: acotada
-              ? LayoutBuilder(builder: (_, c2) => desplazable(c2.maxHeight))
+              ? LayoutBuilder(
+                  builder: (_, c2) => Stack(
+                    children: [
+                      desplazable(c2.maxHeight),
+                      if (fija)
+                        ListenableBuilder(
+                          listenable: _horizontal,
+                          builder: (context, _) {
+                            final mostrar =
+                                _horizontal.hasClients &&
+                                _horizontal.offset > 0.5;
+                            if (!mostrar) return const SizedBox.shrink();
+                            WidgetsBinding.instance.addPostFrameCallback(
+                              (_) => _sincronizar(),
+                            );
+                            return Positioned(
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: anchoPrimera,
+                              child: _columnaFija(context, filas),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                )
               : desplazable(null),
         );
         return Column(
@@ -266,6 +442,68 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
           ],
         );
       },
+    );
+  }
+
+  /// Copia de la primera columna que queda fija a la izquierda y se mueve
+  /// en vertical junto con la tabla.
+  Widget _columnaFija(BuildContext context, List<T> filas) {
+    final tema = Theme.of(context);
+    final c = widget.columnas.first;
+    return Listener(
+      onPointerSignal: (e) {
+        if (e is PointerScrollEvent) _moverVertical(e.scrollDelta.dy);
+      },
+      child: GestureDetector(
+        onVerticalDragUpdate: (d) => _moverVertical(-d.delta.dy),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: tema.colorScheme.surfaceContainerLow,
+            border: Border(
+              right: BorderSide(color: tema.colorScheme.outlineVariant),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 6,
+                offset: Offset(2, 0),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Material(
+                color: tema.colorScheme.surfaceContainerHigh,
+                child: SizedBox(
+                  height: altoEncabezadoTabla,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 16),
+                    child: _tituloColumna(tema, 0),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  controller: _verticalFija,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemExtent: altoFilaTabla,
+                  itemCount: filas.length,
+                  itemBuilder: (context, i) => _marcoFila(
+                    context,
+                    filas[i],
+                    i,
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16),
+                      child: _celdaDe(context, c, filas[i]),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -293,48 +531,31 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
     );
   }
 
-  Widget _encabezado(ThemeData tema) {
-    final cols = widget.columnas;
-    return Material(
-      color: tema.colorScheme.surfaceContainerHigh,
+  Widget _tituloColumna(ThemeData tema, int i) {
+    final c = widget.columnas[i];
+    return InkWell(
+      onTap: c.ordenable ? () => _ordenar(i) : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(
+          mainAxisAlignment: c.numerica
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
           children: [
-            for (var i = 0; i < cols.length; i++)
-              Expanded(
-                flex: cols[i].flex,
-                child: InkWell(
-                  onTap: cols[i].ordenable ? () => _ordenar(i) : null,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 14,
-                      horizontal: 6,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: cols[i].numerica
-                          ? MainAxisAlignment.end
-                          : MainAxisAlignment.start,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            cols[i].titulo,
-                            overflow: TextOverflow.ellipsis,
-                            style: tema.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        if (_orden == i)
-                          Icon(
-                            _asc ? Icons.arrow_upward : Icons.arrow_downward,
-                            size: 16,
-                            semanticLabel: _asc ? 'ascendente' : 'descendente',
-                          ),
-                      ],
-                    ),
-                  ),
+            Flexible(
+              child: Text(
+                c.titulo,
+                overflow: TextOverflow.ellipsis,
+                style: tema.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
+              ),
+            ),
+            if (_orden == i)
+              Icon(
+                _asc ? Icons.arrow_upward : Icons.arrow_downward,
+                size: 16,
+                semanticLabel: _asc ? 'ascendente' : 'descendente',
               ),
           ],
         ),
@@ -342,9 +563,43 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
     );
   }
 
-  Widget _fila(BuildContext context, T f, int i) {
-    final tema = Theme.of(context);
+  Widget _encabezado(ThemeData tema) {
     final cols = widget.columnas;
+    return Material(
+      color: tema.colorScheme.surfaceContainerHigh,
+      child: SizedBox(
+        height: altoEncabezadoTabla,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < cols.length; i++)
+                Expanded(flex: cols[i].flex, child: _tituloColumna(tema, i)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _celdaDe(BuildContext context, ColumnaTabla<T> c, T f) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    child: Align(
+      alignment: c.numerica ? Alignment.centerRight : Alignment.centerLeft,
+      child:
+          c.celda?.call(context, f) ??
+          Text(
+            c.texto(f),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+    ),
+  );
+
+  Widget _marcoFila(BuildContext context, T f, int i, Widget hijo) {
+    final tema = Theme.of(context);
     final toque = widget.alTocar;
     return Material(
       color: i.isOdd
@@ -358,39 +613,26 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
               bottom: BorderSide(color: tema.colorScheme.outlineVariant),
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            children: [
-              for (final c in cols)
-                Expanded(
-                  flex: c.flex,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 6,
-                    ),
-                    child: Align(
-                      alignment: c.numerica
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child:
-                          c.celda?.call(context, f) ??
-                          Text(
-                            c.texto(f),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: tema.textTheme.bodyMedium,
-                          ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          child: hijo,
         ),
       ),
     );
   }
+
+  Widget _fila(BuildContext context, T f, int i) => _marcoFila(
+    context,
+    f,
+    i,
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          for (final c in widget.columnas)
+            Expanded(flex: c.flex, child: _celdaDe(context, c, f)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Etiqueta de color para celdas (estado). Siempre lleva texto, no solo

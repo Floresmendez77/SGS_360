@@ -7,6 +7,7 @@
 //   (expedientes_listar). Tocar un guardia abre su expediente.
 // - En pantalla grande: totales y tabla de guardias (expedientes_listar)
 //   con orden, búsqueda, filtros, "Avisar" y "Exportar Excel" (Paso 17).
+// - RRHH: botón "+ Nuevo expediente" (elige el guardia y lo llena).
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -136,10 +137,28 @@ class _ExpedientesTabState extends State<ExpedientesTab>
     if (mounted) await _cargar();
   }
 
+  Future<void> _nuevo() async {
+    await nuevoExpediente(context);
+    if (mounted) await _cargar();
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    if (_usaTablas) return _vistaTabla(context);
+    final cuerpo = _usaTablas ? _vistaTabla(context) : _vistaLista(context);
+    if (widget.soloLectura) return cuerpo;
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'nuevo_expediente',
+        onPressed: _nuevo,
+        icon: const Icon(Icons.add),
+        label: const Text('Nuevo expediente'),
+      ),
+      body: cuerpo,
+    );
+  }
+
+  Widget _vistaLista(BuildContext context) {
     final tema = Theme.of(context);
     final filtradas = filtrarAlertas(_alertas, problema: _problema);
     final regiones = agruparPorRegion(filtradas);

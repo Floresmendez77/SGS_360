@@ -69,11 +69,11 @@ void main() {
     });
 
     test('límites de ancho', () {
-      expect(anchoMaximoPagina, 1400);
+      expect(anchoMaximoPagina, double.infinity);
       expect(anchoMaximoFormulario, 720);
     });
 
-    testWidgets('la página no pasa de 1400 px', (tester) async {
+    testWidgets('la página usa todo el ancho (Paso 17b)', (tester) async {
       await conTamano(tester, const Size(2400, 1000));
       late double ancho;
       await tester.pumpWidget(
@@ -87,8 +87,8 @@ void main() {
           ),
         ),
       );
-      expect(ancho, 1400);
-      expect(tester.getSize(find.byType(Scaffold)).width, 1400);
+      expect(ancho, 2400);
+      expect(tester.getSize(find.byType(Scaffold)).width, 2400);
     });
 
     testWidgets('cuadrícula de 4 columnas en escritorio', (tester) async {

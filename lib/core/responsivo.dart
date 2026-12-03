@@ -3,11 +3,13 @@
 // - móvil: menos de 700 px  → la navegación y las tarjetas de siempre.
 // - tableta: 700 a 1100 px  → tablas y cuadrículas de 2 columnas.
 // - escritorio: más de 1100 → menú lateral fijo, tablas y 3–4 columnas.
-// La página nunca pasa de 1400 px de ancho (centrada).
+// En web la página usa todo el ancho de la ventana (Paso 17b, parte C);
+// solo los formularios se limitan a 720 px.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-const anchoMaximoPagina = 1400.0;
+/// Sin tope: la página ocupa todo el ancho (Paso 17b).
+const anchoMaximoPagina = double.infinity;
 const anchoMaximoFormulario = 720.0;
 const limiteTableta = 700.0;
 const limiteEscritorio = 1100.0;
@@ -29,7 +31,7 @@ int columnasPara(double ancho) {
 }
 
 extension ResponsivoContexto on BuildContext {
-  /// Ancho efectivo de la página (ya limitado a 1400 px).
+  /// Ancho efectivo de la página.
   double get anchoPagina {
     final w = MediaQuery.sizeOf(this).width;
     return w > anchoMaximoPagina ? anchoMaximoPagina : w;
@@ -43,7 +45,8 @@ extension ResponsivoContexto on BuildContext {
   bool get usaTablas => !esMovil;
 }
 
-/// Limita toda la app a 1400 px centrados (se usa en MaterialApp.builder).
+/// Marco de la app (MaterialApp.builder). Con [anchoMaximoPagina] infinito
+/// deja pasar todo el ancho; si se fija un tope, centra la página.
 class MarcoPagina extends StatelessWidget {
   final Widget child;
 
@@ -52,7 +55,9 @@ class MarcoPagina extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    if (mq.size.width <= anchoMaximoPagina) return child;
+    if (!anchoMaximoPagina.isFinite || mq.size.width <= anchoMaximoPagina) {
+      return child;
+    }
     final esquema = Theme.of(context).colorScheme;
     return ColoredBox(
       color: esquema.surfaceContainerHighest,

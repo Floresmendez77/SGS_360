@@ -105,7 +105,7 @@ Future<Uint8List> pdfPlanilla({
       border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
       columnWidths: {
         for (var i = 0; i < encabezado.celdas.length; i++)
-          i: i == 1 || i == 2
+          i: i == 1 || i == 2 || i == 11
               ? const pw.FlexColumnWidth(3)
               : const pw.FlexColumnWidth(1.2),
       },
@@ -148,7 +148,9 @@ Future<Uint8List> pdfPlanilla({
                   padding: const pw.EdgeInsets.all(3),
                   child: pw.Text(
                     _textoCelda(i < f.celdas.length ? f.celdas[i] : null),
-                    textAlign: i >= 3 ? pw.TextAlign.right : pw.TextAlign.left,
+                    textAlign: i >= 3 && i <= 10
+                        ? pw.TextAlign.right
+                        : pw.TextAlign.left,
                     style: pw.TextStyle(
                       fontSize: 7,
                       color: f.celdas.length > i && f.celdas[i] == 'Sin salario'
