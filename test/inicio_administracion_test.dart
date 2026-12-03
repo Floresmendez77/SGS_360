@@ -1,6 +1,7 @@
 // Paso 17b: Inicio de Administración, modales con tabla, ficha del guardia,
 // planilla (Observaciones) y formulario de expediente (banco y tipo de
 // puesto).
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -422,6 +423,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MarcoModal), findsNothing);
     });
+  });
+
+  group('Scrollbar con su ScrollController (web)', () {
+    Future<void> tablaYRueda(
+      WidgetTester tester,
+      List<FilaPlanilla> filas,
+    ) async {
+      await conTamano(tester, const Size(700, 500));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            scrollbarTheme: const ScrollbarThemeData(
+              thumbVisibility: WidgetStatePropertyAll(true),
+            ),
+          ),
+          home: Scaffold(
+            body: TablaDatos<FilaPlanilla>(
+              filas: filas,
+              columnas: [
+                ColumnaTabla(titulo: 'Guardia', texto: (f) => f.nombre),
+                for (var i = 0; i < 5; i++)
+                  ColumnaTabla(titulo: 'C$i', texto: (_) => 'v', ancho: 200),
+              ],
+            ),
+          ),
+        ),
+      );
+      final centro = tester.getCenter(find.byType(Card));
+      final raton = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(raton.hover(centro));
+      await tester.sendEventToBinding(raton.scroll(const Offset(0, 120)));
+      await tester.sendEventToBinding(raton.scroll(const Offset(120, 0)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets(
+      'tabla vacía: sin error de ScrollPosition',
+      (tester) => tablaYRueda(tester, const []),
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    testWidgets(
+      'tabla con filas: barras horizontal y vertical con su controlador',
+      (tester) => tablaYRueda(tester, [
+        for (var i = 0; i < 30; i++) fila('g$i', 'Guardia $i'),
+      ]),
+      variant: TargetPlatformVariant.desktop(),
+    );
   });
 
   group('Pantalla Inicio', () {

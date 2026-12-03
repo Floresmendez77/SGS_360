@@ -171,9 +171,11 @@ class TablaDatos<T> extends StatefulWidget {
 
 class _TablaDatosState<T> extends State<TablaDatos<T>> {
   final _buscar = TextEditingController();
-  final _horizontal = ScrollController();
-  final _vertical = ScrollController();
-  final _verticalFija = ScrollController();
+  // Un controlador por scroll (horizontal, vertical y columna fija); cada
+  // Scrollbar usa el mismo controlador que su scroll. Se crean una sola vez.
+  late final ScrollController _horizontal;
+  late final ScrollController _vertical;
+  late final ScrollController _verticalFija;
   final _filtros = <int, String>{};
   late int? _orden = widget.ordenInicial;
   late bool _asc = widget.ascendenteInicial;
@@ -182,11 +184,15 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
   @override
   void initState() {
     super.initState();
+    _horizontal = ScrollController();
+    _vertical = ScrollController();
+    _verticalFija = ScrollController();
     _vertical.addListener(_sincronizar);
   }
 
   @override
   void dispose() {
+    _vertical.removeListener(_sincronizar);
     _buscar.dispose();
     _horizontal.dispose();
     _vertical.dispose();
@@ -369,7 +375,9 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
               _encabezado(tema),
               if (acotada)
                 Expanded(
-                  child: Scrollbar(controller: _vertical, child: cuerpo),
+                  child: filas.isEmpty
+                      ? cuerpo
+                      : Scrollbar(controller: _vertical, child: cuerpo),
                 )
               else
                 cuerpo,
@@ -379,10 +387,16 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
         Widget desplazable(double? alto) => Scrollbar(
           controller: _horizontal,
           notificationPredicate: (n) => n.depth == 0,
-          child: SingleChildScrollView(
-            controller: _horizontal,
-            scrollDirection: Axis.horizontal,
-            child: alto == null ? tabla : SizedBox(height: alto, child: tabla),
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(scrollbars: false),
+            child: SingleChildScrollView(
+              controller: _horizontal,
+              scrollDirection: Axis.horizontal,
+              child: alto == null
+                  ? tabla
+                  : SizedBox(height: alto, child: tabla),
+            ),
           ),
         );
         // Ancho real de la primera columna (incluye el margen izquierdo).
@@ -486,6 +500,7 @@ class _TablaDatosState<T> extends State<TablaDatos<T>> {
               Expanded(
                 child: ListView.builder(
                   controller: _verticalFija,
+                  primary: false,
                   physics: const NeverScrollableScrollPhysics(),
                   itemExtent: altoFilaTabla,
                   itemCount: filas.length,

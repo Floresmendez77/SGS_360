@@ -78,6 +78,10 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
   final _buscar = TextEditingController();
   String? _puesto;
   double _escala = 1;
+  // Un controlador por eje para la tabla (Scrollbar y scroll comparten el
+  // mismo). Se crean en initState y se liberan en dispose.
+  late final ScrollController _horizontal;
+  late final ScrollController _vertical;
   String? _desde; // período consultado
   String? _hasta;
   final _cerrados = <String>{};
@@ -91,6 +95,8 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
   @override
   void initState() {
     super.initState();
+    _horizontal = ScrollController();
+    _vertical = ScrollController();
     final di = widget.desdeInicial, hi = widget.hastaInicial;
     if (di != null && hi != null) {
       final d = DateTime.parse(di);
@@ -115,6 +121,8 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
   @override
   void dispose() {
     _buscar.dispose();
+    _horizontal.dispose();
+    _vertical.dispose();
     super.dispose();
   }
 
@@ -633,22 +641,32 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
     BuildContext context,
     List<Widget Function(BuildContext)> items,
   ) {
-    return Scrollbar(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width: _anchoTabla * _escala,
-          child: Column(
-            children: [
-              _encabezado(context),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  itemCount: items.length,
-                  itemBuilder: (context, i) => items[i](context),
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: Scrollbar(
+        controller: _horizontal,
+        notificationPredicate: (n) => n.depth == 0,
+        child: SingleChildScrollView(
+          controller: _horizontal,
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: _anchoTabla * _escala,
+            child: Column(
+              children: [
+                _encabezado(context),
+                Expanded(
+                  child: Scrollbar(
+                    controller: _vertical,
+                    child: ListView.builder(
+                      controller: _vertical,
+                      padding: const EdgeInsets.only(bottom: 24),
+                      itemCount: items.length,
+                      itemBuilder: (context, i) => items[i](context),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
