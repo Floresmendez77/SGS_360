@@ -6,12 +6,11 @@
 // se expanden y contraen, con subtotales) y total general.
 // "Exportar Excel", "Exportar PDF" y "Cerrar planilla" (irreversible; los
 // errores del servidor se muestran tal cual).
-import 'dart:typed_data';
-
+// En web los archivos se descargan; en el celular se comparten (Paso 17).
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/errores.dart';
+import '../../core/exportar.dart';
 import '../../core/fecha_honduras.dart';
 import '../../core/tema.dart';
 import '../faltas/faltas_service.dart'
@@ -187,18 +186,11 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
   }
 
   Future<void> _compartir(List<int> bytes, String nombre, String mime) async {
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(
-            bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
-            mimeType: mime,
-            name: nombre,
-          ),
-        ],
-        fileNameOverrides: [nombre],
-        subject: 'Planilla ${textoPeriodo(_desde!, _hasta!)} · $_regionTexto',
-      ),
+    await exportarArchivo(
+      bytes: bytes,
+      nombre: nombre,
+      mime: mime,
+      asunto: 'Planilla ${textoPeriodo(_desde!, _hasta!)} · $_regionTexto',
     );
   }
 
@@ -208,11 +200,7 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
     setState(() => _ocupado = true);
     try {
       if (excel) {
-        await _compartir(
-          excelPlanilla(d),
-          '$_nombreBase.xlsx',
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        );
+        await _compartir(excelPlanilla(d), '$_nombreBase.xlsx', mimeExcel);
       } else {
         final bytes = await pdfPlanilla(
           desde: _desde!,
@@ -220,7 +208,7 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
           region: _regionTexto,
           p: d,
         );
-        await _compartir(bytes, '$_nombreBase.pdf', 'application/pdf');
+        await _compartir(bytes, '$_nombreBase.pdf', mimePdf);
       }
     } catch (e) {
       if (mounted) {

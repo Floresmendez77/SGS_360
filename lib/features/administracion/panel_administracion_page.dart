@@ -4,8 +4,10 @@
 // Ausencias (ausencias registradas y reportes de incapacidad o
 // fallecimiento, solo lectura) y Expedientes (solo lectura, Paso 16). En la barra: Faltas del período y Faltantes
 // de hoy.
+// En escritorio (más de 1100 px) todo va en el menú lateral (Paso 17).
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../ausencias/ausencias_page.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
@@ -14,6 +16,7 @@ import '../bajas/bajas_page.dart';
 import '../expedientes/expedientes_tab.dart';
 import '../faltas/faltantes_card.dart';
 import '../faltas/faltas_periodo_page.dart';
+import '../panel/panel_escritorio.dart';
 import '../reportes_ausencia/reportes_ausencia_page.dart';
 import 'planilla_admin_tab.dart';
 
@@ -28,6 +31,53 @@ class PanelAdministracionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.esEscritorio) {
+      return PanelEscritorio(
+        perfil: perfil,
+        seccion: 'Administración',
+        secciones: [
+          SeccionPanel(
+            titulo: 'Planilla',
+            icono: Icons.request_quote_outlined,
+            constructor: (_) => const PlanillaAdminTab(),
+          ),
+          SeccionPanel(
+            titulo: 'Faltantes de hoy',
+            icono: Icons.group_off_outlined,
+            constructor: (_) => ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [FaltantesCard()],
+            ),
+          ),
+          SeccionPanel(
+            titulo: 'Faltas del período',
+            icono: Icons.event_busy,
+            traeBarra: true,
+            constructor: (_) => const FaltasPeriodoPage(),
+          ),
+          SeccionPanel(
+            titulo: 'Bajas',
+            icono: Icons.person_remove,
+            constructor: (_) => BajasPage(rol: perfil.rol, embebida: true),
+          ),
+          SeccionPanel(
+            titulo: 'Ausencias',
+            icono: Icons.event_available,
+            constructor: (_) => const AusenciasPage(embebida: true),
+          ),
+          SeccionPanel(
+            titulo: 'Reportes de ausencia',
+            icono: Icons.medical_information_outlined,
+            constructor: (_) => const ReportesAusenciaPage(embebida: true),
+          ),
+          SeccionPanel(
+            titulo: 'Expedientes',
+            icono: Icons.folder_shared_outlined,
+            constructor: (_) => const ExpedientesTab(soloLectura: true),
+          ),
+        ],
+      );
+    }
     return DefaultTabController(
       length: 4,
       child: Scaffold(

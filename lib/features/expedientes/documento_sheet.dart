@@ -4,12 +4,14 @@
 // opcional (PDF, o foto con cámara o galería; máx. 5 MB). Primero se sube el
 // archivo y luego se llama a registrar_documento con su ruta.
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import 'expedientes_modelos.dart';
 import 'expedientes_service.dart';
 
@@ -18,9 +20,8 @@ Future<bool?> mostrarRegistrarDocumento(
   BuildContext context, {
   required String guardiaId,
   required DocumentoExpediente documento,
-}) => showModalBottomSheet<bool>(
-  context: context,
-  isScrollControlled: true,
+}) => mostrarFormulario<bool>(
+  context,
   builder: (_) => _HojaDocumento(guardiaId: guardiaId, documento: documento),
 );
 
@@ -149,142 +150,151 @@ class _HojaDocumentoState extends State<_HojaDocumento> {
     final tema = Theme.of(context);
     final d = widget.documento;
     final vence = vencimientoCalculado(_emision, _vigencia);
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          0,
-          20,
-          20 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                d.entregado
-                    ? 'Reemplazar ${d.nombre}'
-                    : 'Registrar ${d.nombre}',
-                style: tema.textTheme.titleLarge,
-              ),
-              Text(
-                _vigencia == null
-                    ? 'Este documento no vence.'
-                    : 'Vigencia: ${textoVigencia(_vigencia)}.',
-                style: tema.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: _guardando ? null : _elegirFecha,
-                borderRadius: BorderRadius.circular(12),
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: _vigencia == null
-                        ? 'Fecha de emisión (opcional)'
-                        : 'Fecha de emisión',
-                    prefixIcon: const Icon(Icons.event),
-                    suffixIcon: const Icon(Icons.calendar_month),
-                  ),
-                  child: Text(
-                    _emision == null ? 'Elegir fecha' : fechaCorta(_emision!),
+    return AtajosFormulario(
+      alGuardar: _guardando ? null : _guardar,
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            20 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  d.entregado
+                      ? 'Reemplazar ${d.nombre}'
+                      : 'Registrar ${d.nombre}',
+                  style: tema.textTheme.titleLarge,
+                ),
+                Text(
+                  _vigencia == null
+                      ? 'Este documento no vence.'
+                      : 'Vigencia: ${textoVigencia(_vigencia)}.',
+                  style: tema.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                InkWell(
+                  onTap: _guardando ? null : _elegirFecha,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: _vigencia == null
+                          ? 'Fecha de emisión (opcional)'
+                          : 'Fecha de emisión',
+                      prefixIcon: const Icon(Icons.event),
+                      suffixIcon: const Icon(Icons.calendar_month),
+                    ),
+                    child: Text(
+                      _emision == null ? 'Elegir fecha' : fechaCorta(_emision!),
+                    ),
                   ),
                 ),
-              ),
-              if (vence != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.event_available,
-                        color: tema.colorScheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Vencerá el ${fechaCorta(vence)}',
-                          style: tema.textTheme.titleSmall,
+                if (vence != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.event_available,
+                          color: tema.colorScheme.primary,
                         ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Vencerá el ${fechaCorta(vence)}',
+                            style: tema.textTheme.titleSmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                Text('Archivo (opcional)', style: tema.textTheme.labelLarge),
+                const SizedBox(height: 4),
+                Text(
+                  'PDF, JPG o PNG de máximo 5 MB.'
+                  '${d.tieneArchivo && _archivo == null ? ' Si no eliges uno nuevo, se conserva el actual.' : ''}',
+                  style: tema.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                if (_archivo != null)
+                  Card(
+                    child: ListTile(
+                      leading: Icon(
+                        extensionArchivo(_archivo!.nombre) == 'pdf'
+                            ? Icons.picture_as_pdf
+                            : Icons.image_outlined,
+                      ),
+                      title: Text(
+                        _archivo!.nombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        '${(_archivo!.bytes.length / 1024).ceil()} KB',
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Quitar archivo',
+                        icon: const Icon(Icons.close),
+                        onPressed: _guardando
+                            ? null
+                            : () => setState(() => _archivo = null),
+                      ),
+                    ),
+                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _guardando ? null : _elegirPdf,
+                      icon: const Icon(Icons.attach_file),
+                      label: Text(kIsWeb ? 'Elegir archivo' : 'Archivo'),
+                    ),
+                    // En la web el archivo se elige del computador (bytes).
+                    if (!kIsWeb) ...[
+                      OutlinedButton.icon(
+                        onPressed: _guardando
+                            ? null
+                            : () => _elegirFoto(ImageSource.camera),
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: const Text('Cámara'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _guardando
+                            ? null
+                            : () => _elegirFoto(ImageSource.gallery),
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: const Text('Galería'),
                       ),
                     ],
-                  ),
+                  ],
                 ),
-              const SizedBox(height: 16),
-              Text('Archivo (opcional)', style: tema.textTheme.labelLarge),
-              const SizedBox(height: 4),
-              Text(
-                'PDF, JPG o PNG de máximo 5 MB.'
-                '${d.tieneArchivo && _archivo == null ? ' Si no eliges uno nuevo, se conserva el actual.' : ''}',
-                style: tema.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              if (_archivo != null)
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                      extensionArchivo(_archivo!.nombre) == 'pdf'
-                          ? Icons.picture_as_pdf
-                          : Icons.image_outlined,
-                    ),
-                    title: Text(
-                      _archivo!.nombre,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      '${(_archivo!.bytes.length / 1024).ceil()} KB',
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Quitar archivo',
-                      icon: const Icon(Icons.close),
-                      onPressed: _guardando
-                          ? null
-                          : () => setState(() => _archivo = null),
-                    ),
-                  ),
-                ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _guardando ? null : _elegirPdf,
-                    icon: const Icon(Icons.attach_file),
-                    label: const Text('Archivo'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _guardando
-                        ? null
-                        : () => _elegirFoto(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Cámara'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _guardando
-                        ? null
-                        : () => _elegirFoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Galería'),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style: TextStyle(color: tema.colorScheme.error),
                   ),
                 ],
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(_error!, style: TextStyle(color: tema.colorScheme.error)),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: _guardando ? null : _guardar,
+                  icon: _guardando
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.save),
+                  label: Text(_guardando ? 'Guardando…' : 'Guardar'),
+                ),
               ],
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _guardando ? null : _guardar,
-                icon: _guardando
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save),
-                label: Text(_guardando ? 'Guardando…' : 'Guardar'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

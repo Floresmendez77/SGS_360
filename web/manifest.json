@@ -1,0 +1,36 @@
+{
+    "name": "SGS Controlador 360",
+    "short_name": "SGS 360",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#1E4FA3",
+    "theme_color": "#1E4FA3",
+    "description": "Control de guardias, asistencia, planilla y expedientes para el personal de oficina de SGS.",
+    "lang": "es-HN",
+    "orientation": "any",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

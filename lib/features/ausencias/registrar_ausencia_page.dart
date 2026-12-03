@@ -5,6 +5,7 @@
 // confirmar. Al guardar cierra devolviendo true.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../../core/tema.dart';
@@ -145,145 +146,160 @@ class _RegistrarAusenciaPageState extends State<RegistrarAusenciaPage> {
     final est = context.estados;
     final errorFechas = validarFechasAusencia(_desde, _hasta, tipo: _tipo);
     final motivoOk = validarMotivoAusencia(_motivo.text) == null;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Registrar ausencia')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('Guardia', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 6),
-          if (_guardia != null)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.person),
-                title: Text(_guardia!.nombre),
-                subtitle: Text(
-                  [
-                    if (_guardia!.codigoCarnet.isNotEmpty)
-                      _guardia!.codigoCarnet,
-                    _guardia!.puesto ?? 'Sin puesto vigente',
-                  ].join(' · '),
-                ),
-                trailing: TextButton(
-                  onPressed: _enviando
-                      ? null
-                      : () => setState(() => _guardia = null),
-                  child: const Text('Cambiar'),
+    return AtajosFormulario(
+      alGuardar: _enviando ? null : _guardar,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Registrar ausencia')),
+        body: AnchoFormulario(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('Guardia', style: tema.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              if (_guardia != null)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.person),
+                    title: Text(_guardia!.nombre),
+                    subtitle: Text(
+                      [
+                        if (_guardia!.codigoCarnet.isNotEmpty)
+                          _guardia!.codigoCarnet,
+                        _guardia!.puesto ?? 'Sin puesto vigente',
+                      ].join(' · '),
+                    ),
+                    trailing: TextButton(
+                      onPressed: _enviando
+                          ? null
+                          : () => setState(() => _guardia = null),
+                      child: const Text('Cambiar'),
+                    ),
+                  ),
+                )
+              else
+                _buscador(context),
+              const SizedBox(height: 16),
+              Text('Tipo', style: tema.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final t in tiposAusencia)
+                    ChoiceChip(
+                      label: Text(nombreTipoAusencia(t)),
+                      selected: _tipo == t,
+                      onSelected: _enviando
+                          ? null
+                          : (_) => setState(() => _tipo = t),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Card(
+                color: _tipo == 'permiso_sin_goce'
+                    ? est.tardeFondo
+                    : est.okFondo,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ChipTipoAusencia(tipo: _tipo),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          efectoEnPlanilla(_tipo),
+                          style: TextStyle(
+                            color: _tipo == 'permiso_sin_goce'
+                                ? est.tardeTexto
+                                : est.okTexto,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            )
-          else
-            _buscador(context),
-          const SizedBox(height: 16),
-          Text('Tipo', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final t in tiposAusencia)
-                ChoiceChip(
-                  label: Text(nombreTipoAusencia(t)),
-                  selected: _tipo == t,
-                  onSelected: _enviando
-                      ? null
-                      : (_) => setState(() => _tipo = t),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Card(
-            color: _tipo == 'permiso_sin_goce' ? est.tardeFondo : est.okFondo,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 16),
+              Row(
                 children: [
-                  ChipTipoAusencia(tipo: _tipo),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _enviando
+                          ? null
+                          : () => _elegirFecha(desde: true),
+                      icon: const Icon(Icons.event),
+                      label: Text('Desde ${fechaCorta(_desde)}'),
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      efectoEnPlanilla(_tipo),
-                      style: TextStyle(
-                        color: _tipo == 'permiso_sin_goce'
-                            ? est.tardeTexto
-                            : est.okTexto,
-                      ),
+                    child: OutlinedButton.icon(
+                      onPressed: _enviando
+                          ? null
+                          : () => _elegirFecha(desde: false),
+                      icon: const Icon(Icons.event),
+                      label: Text('Hasta ${fechaCorta(_hasta)}'),
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _enviando ? null : () => _elegirFecha(desde: true),
-                  icon: const Icon(Icons.event),
-                  label: Text('Desde ${fechaCorta(_desde)}'),
+              Padding(
+                padding: const EdgeInsets.all(4),
+                child: Text(
+                  errorFechas ?? resumenAusencia(_desde, _hasta),
+                  style: TextStyle(
+                    color: errorFechas == null ? null : est.alerta,
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _enviando
-                      ? null
-                      : () => _elegirFecha(desde: false),
-                  icon: const Icon(Icons.event),
-                  label: Text('Hasta ${fechaCorta(_hasta)}'),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(4),
-            child: Text(
-              errorFechas ?? resumenAusencia(_desde, _hasta),
-              style: TextStyle(color: errorFechas == null ? null : est.alerta),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _motivo,
-            enabled: !_enviando,
-            minLines: 3,
-            maxLines: 6,
-            maxLength: maxCaracteresMotivo,
-            textCapitalization: TextCapitalization.sentences,
-            buildCounter:
-                (_, {required currentLength, required isFocused, maxLength}) =>
-                    Text(
+              const SizedBox(height: 12),
+              TextField(
+                controller: _motivo,
+                enabled: !_enviando,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: maxCaracteresMotivo,
+                textCapitalization: TextCapitalization.sentences,
+                buildCounter:
+                    (
+                      _, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => Text(
                       contadorMotivo(_motivo.text),
                       style: TextStyle(
                         color: motivoOk ? est.neutro : est.alerta,
                       ),
                     ),
-            decoration: InputDecoration(
-              labelText: 'Motivo',
-              helperText: 'Mínimo $minCaracteresMotivo caracteres.',
-              errorText: _errorMotivo,
-              border: const OutlineInputBorder(),
-              alignLabelWithHint: true,
-            ),
+                decoration: InputDecoration(
+                  labelText: 'Motivo',
+                  helperText: 'Mínimo $minCaracteresMotivo caracteres.',
+                  errorText: _errorMotivo,
+                  border: const OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (_errorEnvio != null) CajaError(_errorEnvio!),
+            ],
           ),
-          const SizedBox(height: 8),
-          if (_errorEnvio != null) CajaError(_errorEnvio!),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton(
-            onPressed: _enviando ? null : _guardar,
-            child: _enviando
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Guardar ausencia'),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: FilledButton(
+              onPressed: _enviando ? null : _guardar,
+              child: _enviando
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Guardar ausencia'),
+            ),
           ),
         ),
       ),

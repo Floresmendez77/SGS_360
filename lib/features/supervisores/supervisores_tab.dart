@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../dotacion/dotacion_widgets.dart' show SelectorFechaDotacion;
 import '../monitoreo/comunes.dart';
 import 'programar_ruta_page.dart';
@@ -111,7 +112,10 @@ class _SupervisoresTabState extends State<SupervisoresTab>
                 textAlign: TextAlign.center,
               ),
             ),
-          for (final l in _lista) FilaLlegada(llegada: l),
+          CuadriculaTarjetas(
+            espacio: 8,
+            children: [for (final l in _lista) FilaLlegada(llegada: l)],
+          ),
         ],
       ),
     );

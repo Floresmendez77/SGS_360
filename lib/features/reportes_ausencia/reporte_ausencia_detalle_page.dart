@@ -8,6 +8,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../../core/tema.dart';
@@ -167,117 +168,119 @@ class _ReporteAusenciaDetallePageState
       },
       child: Scaffold(
         appBar: AppBar(title: Text(nombreTipoReporte(r.tipo))),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              children: [
-                ChipTipoReporte(r.tipo),
-                const Spacer(),
-                ChipEstadoReporte(r.estado),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(r.nombre, style: tema.textTheme.titleLarge),
-            Text(
-              '${r.codigoCarnet.isEmpty ? '' : '${r.codigoCarnet} · '}'
-              '${r.puestoNombre}',
-            ),
-            const SizedBox(height: 8),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    fila(
-                      'Fechas',
-                      '${r.rango} (${r.dias == 1 ? '1 día' : '${r.dias} días'})',
-                    ),
-                    fila(
-                      'Reportó',
-                      '${r.reportadoPorNombre}'
-                          '${r.creadoEn == null ? '' : ' · ${momentoHonduras(r.creadoEn!)}'}',
-                    ),
-                    if (r.tipo == 'incapacidad') ...[
-                      fila('Clínica', r.clinica ?? '—'),
-                      fila(
-                        'Privada',
-                        r.clinicaPrivada == true
-                            ? 'Sí'
-                            : r.clinicaPrivada == false
-                            ? 'No'
-                            : '—',
-                      ),
-                      fila('Referencia médica', r.referenciaMedica ?? '—'),
-                    ] else ...[
-                      fila('Parentesco', nombreParentesco(r.parentesco)),
-                      fila('Fallecido', r.fallecidoNombre ?? '—'),
-                      fila(
-                        'Identidad',
-                        r.fallecidoDni ?? '—',
-                        accion: r.fallecidoDni == null
-                            ? null
-                            : TextButton.icon(
-                                onPressed: () => _copiar(r.fallecidoDni!),
-                                icon: const Icon(Icons.copy, size: 18),
-                                label: const Text('Copiar'),
-                              ),
-                      ),
-                    ],
-                    if (r.detalle != null) fila('Detalle', r.detalle!),
-                  ],
-                ),
-              ),
-            ),
-            if (r.notaResolucion != null)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.fact_check_outlined),
-                  title: const Text('Nota de RRHH'),
-                  subtitle: Text(
-                    '${r.notaResolucion}'
-                    '${r.resueltoEn == null ? '' : '\n${momentoHonduras(r.resueltoEn!)}'}',
-                  ),
-                ),
-              ),
-            const SizedBox(height: 8),
-            Text('Foto del documento', style: tema.textTheme.titleSmall),
-            const SizedBox(height: 6),
-            _foto(context),
-            if (_error != null) CajaError(_error!),
-            if (widget.puedeVerificar && r.pendiente) ...[
-              const SizedBox(height: 16),
-              if (_enviando) const LinearProgressIndicator(),
+        body: AnchoFormulario(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: context.estados.alerta,
-                      ),
-                      onPressed: _enviando
-                          ? null
-                          : () => _resolver(aprobar: false),
-                      icon: const Icon(Icons.close),
-                      label: const Text('Rechazar'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _enviando
-                          ? null
-                          : () => _resolver(aprobar: true),
-                      icon: const Icon(Icons.check),
-                      label: const Text('Aprobar'),
-                    ),
-                  ),
+                  ChipTipoReporte(r.tipo),
+                  const Spacer(),
+                  ChipEstadoReporte(r.estado),
                 ],
               ),
+              const SizedBox(height: 8),
+              Text(r.nombre, style: tema.textTheme.titleLarge),
+              Text(
+                '${r.codigoCarnet.isEmpty ? '' : '${r.codigoCarnet} · '}'
+                '${r.puestoNombre}',
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      fila(
+                        'Fechas',
+                        '${r.rango} (${r.dias == 1 ? '1 día' : '${r.dias} días'})',
+                      ),
+                      fila(
+                        'Reportó',
+                        '${r.reportadoPorNombre}'
+                            '${r.creadoEn == null ? '' : ' · ${momentoHonduras(r.creadoEn!)}'}',
+                      ),
+                      if (r.tipo == 'incapacidad') ...[
+                        fila('Clínica', r.clinica ?? '—'),
+                        fila(
+                          'Privada',
+                          r.clinicaPrivada == true
+                              ? 'Sí'
+                              : r.clinicaPrivada == false
+                              ? 'No'
+                              : '—',
+                        ),
+                        fila('Referencia médica', r.referenciaMedica ?? '—'),
+                      ] else ...[
+                        fila('Parentesco', nombreParentesco(r.parentesco)),
+                        fila('Fallecido', r.fallecidoNombre ?? '—'),
+                        fila(
+                          'Identidad',
+                          r.fallecidoDni ?? '—',
+                          accion: r.fallecidoDni == null
+                              ? null
+                              : TextButton.icon(
+                                  onPressed: () => _copiar(r.fallecidoDni!),
+                                  icon: const Icon(Icons.copy, size: 18),
+                                  label: const Text('Copiar'),
+                                ),
+                        ),
+                      ],
+                      if (r.detalle != null) fila('Detalle', r.detalle!),
+                    ],
+                  ),
+                ),
+              ),
+              if (r.notaResolucion != null)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.fact_check_outlined),
+                    title: const Text('Nota de RRHH'),
+                    subtitle: Text(
+                      '${r.notaResolucion}'
+                      '${r.resueltoEn == null ? '' : '\n${momentoHonduras(r.resueltoEn!)}'}',
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Text('Foto del documento', style: tema.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              _foto(context),
+              if (_error != null) CajaError(_error!),
+              if (widget.puedeVerificar && r.pendiente) ...[
+                const SizedBox(height: 16),
+                if (_enviando) const LinearProgressIndicator(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: context.estados.alerta,
+                        ),
+                        onPressed: _enviando
+                            ? null
+                            : () => _resolver(aprobar: false),
+                        icon: const Icon(Icons.close),
+                        label: const Text('Rechazar'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _enviando
+                            ? null
+                            : () => _resolver(aprobar: true),
+                        icon: const Icon(Icons.check),
+                        label: const Text('Aprobar'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 12),
+              const ReglasBajaCard(),
             ],
-            const SizedBox(height: 12),
-            const ReglasBajaCard(),
-          ],
+          ),
         ),
       ),
     );

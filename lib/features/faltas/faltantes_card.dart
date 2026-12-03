@@ -3,9 +3,9 @@
 // la lista por puesto con el mensaje del servidor (sin nombres de
 // guardias). "Compartir por WhatsApp" y acceso a "Faltas del período".
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/errores.dart';
+import '../../core/exportar.dart';
 import '../../core/fecha_honduras.dart';
 import '../../core/tema.dart';
 import '../monitoreo/comunes.dart';
@@ -50,9 +50,14 @@ class _FaltantesCardState extends State<FaltantesCard> {
   Future<void> _compartir() async {
     final l = _lista;
     if (l == null) return;
-    await SharePlus.instance.share(
-      ShareParams(text: textoWhatsappFaltantes(_hoy, l)),
-    );
+    try {
+      await compartirTexto(textoWhatsappFaltantes(_hoy, l));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
+      }
+    }
   }
 
   @override

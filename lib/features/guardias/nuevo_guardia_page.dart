@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../monitoreo/comunes.dart';
@@ -148,85 +149,87 @@ class _NuevoGuardiaPageState extends State<NuevoGuardiaPage> {
     final puestos = _puestos;
     return Scaffold(
       appBar: AppBar(title: const Text('Nuevo guardia')),
-      body: AbsorbPointer(
-        absorbing: _guardando,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _seccionFoto(tema),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _nombre,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: 'Nombre completo',
-                border: const OutlineInputBorder(),
-                errorText: _errores['nombre'],
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _dni,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: 'DNI (13 dígitos, con o sin guiones)',
-                hintText: '0801-1990-12345',
-                border: const OutlineInputBorder(),
-                errorText: _errores['dni'],
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (_errorPuestos != null)
-              CajaError(_errorPuestos!, alReintentar: _cargarPuestos)
-            else if (puestos == null)
-              const LinearProgressIndicator()
-            else
-              DropdownButtonFormField<String>(
-                initialValue: _puestoId,
-                isExpanded: true,
+      body: AnchoFormulario(
+        child: AbsorbPointer(
+          absorbing: _guardando,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _seccionFoto(tema),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _nombre,
+                textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
-                  labelText: 'Puesto',
+                  labelText: 'Nombre completo',
                   border: const OutlineInputBorder(),
-                  errorText: _errores['puesto'],
-                  helperText: puestos.isEmpty
-                      ? 'No hay puestos activos en la empresa.'
-                      : null,
+                  errorText: _errores['nombre'],
                 ),
-                items: [
-                  for (final p in puestos)
-                    DropdownMenuItem(value: p.id, child: Text(p.nombre)),
-                ],
-                onChanged: (v) => setState(() => _puestoId = v),
               ),
-            const SizedBox(height: 16),
-            SelectorTurno(
-              entrada: _entrada,
-              salida: _salida,
-              diasLibres: _diasLibres,
-              alCambiarEntrada: (h) => setState(() => _entrada = h),
-              alCambiarSalida: (h) => setState(() => _salida = h),
-              alCambiarDias: (d) => setState(() => _diasLibres = d),
-              errorHoras: _errores['horas'],
-              errorDias: _errores['dias'],
-            ),
-            const SizedBox(height: 16),
-            SelectorFechaInicio(
-              etiqueta: 'Fecha de inicio',
-              fecha: _fechaInicio,
-              hoy: _hoy,
-              alCambiar: (f) => setState(() => _fechaInicio = f),
-              error: _errores['fecha'],
-            ),
-            const SizedBox(height: 16),
-            if (_errorEnvio != null) CajaError(_errorEnvio!),
-            if (_guardando) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: _guardando ? null : _guardar,
-              icon: const Icon(Icons.save),
-              label: const Text('Guardar'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: _dni,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: 'DNI (13 dígitos, con o sin guiones)',
+                  hintText: '0801-1990-12345',
+                  border: const OutlineInputBorder(),
+                  errorText: _errores['dni'],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_errorPuestos != null)
+                CajaError(_errorPuestos!, alReintentar: _cargarPuestos)
+              else if (puestos == null)
+                const LinearProgressIndicator()
+              else
+                DropdownButtonFormField<String>(
+                  initialValue: _puestoId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Puesto',
+                    border: const OutlineInputBorder(),
+                    errorText: _errores['puesto'],
+                    helperText: puestos.isEmpty
+                        ? 'No hay puestos activos en la empresa.'
+                        : null,
+                  ),
+                  items: [
+                    for (final p in puestos)
+                      DropdownMenuItem(value: p.id, child: Text(p.nombre)),
+                  ],
+                  onChanged: (v) => setState(() => _puestoId = v),
+                ),
+              const SizedBox(height: 16),
+              SelectorTurno(
+                entrada: _entrada,
+                salida: _salida,
+                diasLibres: _diasLibres,
+                alCambiarEntrada: (h) => setState(() => _entrada = h),
+                alCambiarSalida: (h) => setState(() => _salida = h),
+                alCambiarDias: (d) => setState(() => _diasLibres = d),
+                errorHoras: _errores['horas'],
+                errorDias: _errores['dias'],
+              ),
+              const SizedBox(height: 16),
+              SelectorFechaInicio(
+                etiqueta: 'Fecha de inicio',
+                fecha: _fechaInicio,
+                hoy: _hoy,
+                alCambiar: (f) => setState(() => _fechaInicio = f),
+                error: _errores['fecha'],
+              ),
+              const SizedBox(height: 16),
+              if (_errorEnvio != null) CajaError(_errorEnvio!),
+              if (_guardando) const LinearProgressIndicator(),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _guardando ? null : _guardar,
+                icon: const Icon(Icons.save),
+                label: const Text('Guardar'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -262,8 +265,8 @@ class _NuevoGuardiaPageState extends State<NuevoGuardiaPage> {
               else
                 OutlinedButton.icon(
                   onPressed: _tomarFoto,
-                  icon: const Icon(Icons.photo_camera),
-                  label: Text(foto == null ? 'Tomar foto' : 'Repetir foto'),
+                  icon: Icon(iconoBotonFoto),
+                  label: Text(textoBotonFoto(repetir: foto != null)),
                 ),
               if (_errores['foto'] != null)
                 Text(

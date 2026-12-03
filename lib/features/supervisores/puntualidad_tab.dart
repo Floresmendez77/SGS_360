@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../../core/tema.dart';
 import '../monitoreo/comunes.dart';
 import 'supervisores_service.dart';
@@ -120,7 +121,10 @@ class _PuntualidadTabState extends State<PuntualidadTab>
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-          for (final s in _lista) _tarjeta(context, s),
+          CuadriculaTarjetas(
+            espacio: 8,
+            children: [for (final s in _lista) _tarjeta(context, s)],
+          ),
         ],
       ),
     );

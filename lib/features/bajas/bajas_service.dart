@@ -218,3 +218,33 @@ String? _textoONulo(Object? v) {
   final s = v?.toString().trim() ?? '';
   return s.isEmpty ? null : s;
 }
+
+// ---------- Exportar ----------
+
+const encabezadosExcelBajas = [
+  'Guardia',
+  'Carnet',
+  'Puesto',
+  'Región',
+  'Fecha de baja',
+  'Tipo',
+  'Motivo',
+  'Días faltados',
+  'Reactivada',
+];
+
+/// Filas del Excel de bajas (mismo orden que la pantalla).
+List<List<Object?>> filasExcelBajas(List<Baja> l) => [
+  for (final b in l)
+    [
+      b.nombre,
+      b.codigoCarnet,
+      b.puestoNombre,
+      b.regionNombre,
+      fechaCorta(b.fecha),
+      nombreTipoBaja(b.tipo),
+      b.motivo ?? b.motivoCorto,
+      b.diasFaltados.map(fechaCorta).join(', '),
+      b.reactivada ? 'Sí' : 'No',
+    ],
+];

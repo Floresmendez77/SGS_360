@@ -14,6 +14,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../guardias/guardias_service.dart';
@@ -205,151 +206,155 @@ class _ReportarAusenciaPageState extends State<ReportarAusenciaPage> {
         DateTime.parse(_hasta).difference(DateTime.parse(_desde)).inDays + 1;
     return Scaffold(
       appBar: AppBar(title: const Text('Reportar incapacidad o fallecimiento')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (_guardiaId != null)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.person),
-                title: Text(_guardiaNombre ?? 'Guardia'),
-                trailing: widget.guardiaId == null
-                    ? IconButton(
-                        tooltip: 'Cambiar guardia',
-                        icon: const Icon(Icons.close),
-                        onPressed: _enviando
-                            ? null
-                            : () => setState(() {
-                                _guardiaId = null;
-                                _guardiaNombre = null;
-                              }),
-                      )
-                    : null,
-              ),
-            )
-          else
-            _buscador(),
-          const SizedBox(height: 12),
-          Text('Tipo', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 6),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(
-                value: 'incapacidad',
-                icon: Icon(Icons.local_hospital_outlined),
-                label: Text('Incapacidad'),
-              ),
-              ButtonSegment(
-                value: 'fallecimiento_familiar',
-                icon: Icon(Icons.sentiment_dissatisfied_outlined),
-                label: Text('Fallecimiento de familiar'),
-              ),
-            ],
-            selected: {_tipo},
-            onSelectionChanged: _enviando
-                ? null
-                : (s) => setState(() {
-                    _tipo = s.first;
-                    _errores = {};
-                  }),
-          ),
-          const SizedBox(height: 12),
-          if (_tipo == 'incapacidad')
-            ..._incapacidad()
-          else
-            ..._fallecimiento(),
-          const SizedBox(height: 12),
-          Text('Fechas', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _enviando ? null : () => _elegirFecha(desde: true),
-                  icon: const Icon(Icons.event),
-                  label: Text('Desde ${fechaCorta(_desde)}'),
+      body: AnchoFormulario(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_guardiaId != null)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.person),
+                  title: Text(_guardiaNombre ?? 'Guardia'),
+                  trailing: widget.guardiaId == null
+                      ? IconButton(
+                          tooltip: 'Cambiar guardia',
+                          icon: const Icon(Icons.close),
+                          onPressed: _enviando
+                              ? null
+                              : () => setState(() {
+                                  _guardiaId = null;
+                                  _guardiaNombre = null;
+                                }),
+                        )
+                      : null,
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _enviando
-                      ? null
-                      : () => _elegirFecha(desde: false),
-                  icon: const Icon(Icons.event),
-                  label: Text('Hasta ${fechaCorta(_hasta)}'),
+              )
+            else
+              _buscador(),
+            const SizedBox(height: 12),
+            Text('Tipo', style: tema.textTheme.titleSmall),
+            const SizedBox(height: 6),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(
+                  value: 'incapacidad',
+                  icon: Icon(Icons.local_hospital_outlined),
+                  label: Text('Incapacidad'),
                 ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              '${dias == 1 ? '1 día' : '$dias días'} · máximo '
-              '${_tipo == 'incapacidad' ? '$maxDiasIncapacidadReporte' : '$maxDiasDueloReporte'} '
-              'días; desde hasta $maxDiasAtrasReporte días atrás.',
-              style: tema.textTheme.bodySmall,
+                ButtonSegment(
+                  value: 'fallecimiento_familiar',
+                  icon: Icon(Icons.sentiment_dissatisfied_outlined),
+                  label: Text('Fallecimiento de familiar'),
+                ),
+              ],
+              selected: {_tipo},
+              onSelectionChanged: _enviando
+                  ? null
+                  : (s) => setState(() {
+                      _tipo = s.first;
+                      _errores = {};
+                    }),
             ),
-          ),
-          if (_errores['fechas'] != null) _error(_errores['fechas']!),
-          const SizedBox(height: 16),
-          Text(
-            'Foto del documento (obligatoria)',
-            style: tema.textTheme.titleSmall,
-          ),
-          const SizedBox(height: 6),
-          if (_foto != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.memory(_foto!, height: 220, fit: BoxFit.cover),
-            ),
-          OutlinedButton.icon(
-            onPressed: _enviando ? null : _tomarFoto,
-            icon: const Icon(Icons.photo_camera),
-            label: Text(_foto == null ? 'Tomar foto' : 'Tomar otra foto'),
-          ),
-          if (_errores['foto'] != null) _error(_errores['foto']!),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _detalle,
-            enabled: !_enviando,
-            maxLines: 3,
-            maxLength: 500,
-            decoration: const InputDecoration(
-              labelText: 'Detalle (opcional)',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          Card(
-            color: tema.colorScheme.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.verified_user_outlined,
-                    color: tema.colorScheme.onPrimaryContainer,
+            const SizedBox(height: 12),
+            if (_tipo == 'incapacidad')
+              ..._incapacidad()
+            else
+              ..._fallecimiento(),
+            const SizedBox(height: 12),
+            Text('Fechas', style: tema.textTheme.titleSmall),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _enviando
+                        ? null
+                        : () => _elegirFecha(desde: true),
+                    icon: const Icon(Icons.event),
+                    label: Text('Desde ${fechaCorta(_desde)}'),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      avisoReportePendiente,
-                      style: TextStyle(
-                        color: tema.colorScheme.onPrimaryContainer,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _enviando
+                        ? null
+                        : () => _elegirFecha(desde: false),
+                    icon: const Icon(Icons.event),
+                    label: Text('Hasta ${fechaCorta(_hasta)}'),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${dias == 1 ? '1 día' : '$dias días'} · máximo '
+                '${_tipo == 'incapacidad' ? '$maxDiasIncapacidadReporte' : '$maxDiasDueloReporte'} '
+                'días; desde hasta $maxDiasAtrasReporte días atrás.',
+                style: tema.textTheme.bodySmall,
+              ),
+            ),
+            if (_errores['fechas'] != null) _error(_errores['fechas']!),
+            const SizedBox(height: 16),
+            Text(
+              'Foto del documento (obligatoria)',
+              style: tema.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 6),
+            if (_foto != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.memory(_foto!, height: 220, fit: BoxFit.cover),
+              ),
+            OutlinedButton.icon(
+              onPressed: _enviando ? null : _tomarFoto,
+              icon: Icon(iconoBotonFoto),
+              label: Text(textoBotonFoto(repetir: _foto != null)),
+            ),
+            if (_errores['foto'] != null) _error(_errores['foto']!),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _detalle,
+              enabled: !_enviando,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: 'Detalle (opcional)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            Card(
+              color: tema.colorScheme.primaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.verified_user_outlined,
+                      color: tema.colorScheme.onPrimaryContainer,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        avisoReportePendiente,
+                        style: TextStyle(
+                          color: tema.colorScheme.onPrimaryContainer,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const ReglasBajaCard(),
-          if (_errorEnvio != null) CajaError(_errorEnvio!),
-          if (_progreso != null) ...[
-            const LinearProgressIndicator(),
-            Text(_progreso!),
+            const ReglasBajaCard(),
+            if (_errorEnvio != null) CajaError(_errorEnvio!),
+            if (_progreso != null) ...[
+              const LinearProgressIndicator(),
+              Text(_progreso!),
+            ],
           ],
-        ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

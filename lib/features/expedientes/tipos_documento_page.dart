@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
+import '../../core/responsivo.dart';
 import '../monitoreo/comunes.dart';
 import 'expedientes_modelos.dart';
 import 'expedientes_service.dart';
@@ -45,9 +46,8 @@ class _TiposDocumentoPageState extends State<TiposDocumentoPage> {
   }
 
   Future<void> _editar([TipoDocumento? t]) async {
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
+    final ok = await mostrarFormulario<bool>(
+      context,
       builder: (_) => _HojaTipo(tipo: t),
     );
     if (ok == true && mounted) await _cargar();
@@ -184,93 +184,100 @@ class _HojaTipoState extends State<_HojaTipo> {
           20,
           20 + MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: Form(
-          key: _form,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  nuevo
-                      ? 'Nuevo tipo de documento'
-                      : 'Editar tipo de documento',
-                  style: tema.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _nombre,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre',
-                    prefixIcon: Icon(Icons.description_outlined),
+        child: AtajosFormulario(
+          alGuardar: _guardando ? null : _guardar,
+          child: Form(
+            key: _form,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    nuevo
+                        ? 'Nuevo tipo de documento'
+                        : 'Editar tipo de documento',
+                    style: tema.textTheme.titleLarge,
                   ),
-                  validator: (v) => (v ?? '').trim().length < 2
-                      ? 'Escribe el nombre del documento.'
-                      : null,
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Tiene vencimiento'),
-                  subtitle: Text(
-                    _vence
-                        ? 'Hay que renovarlo cada cierto tiempo'
-                        : 'Sin vigencia',
-                  ),
-                  value: _vence,
-                  onChanged: (v) => setState(() => _vence = v),
-                ),
-                if (_vence)
+                  const SizedBox(height: 16),
                   TextFormField(
-                    controller: _meses,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(3),
-                    ],
+                    controller: _nombre,
+                    autofocus: true,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _guardar(),
+                    textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
-                      labelText: 'Vigencia en meses',
-                      prefixIcon: Icon(Icons.event_repeat),
+                      labelText: 'Nombre',
+                      prefixIcon: Icon(Icons.description_outlined),
                     ),
-                    validator: (v) {
-                      final n = int.tryParse(v ?? '');
-                      if (n == null || n < 1) {
-                        return 'Escribe cuántos meses dura (1 o más).';
-                      }
-                      return null;
-                    },
+                    validator: (v) => (v ?? '').trim().length < 2
+                        ? 'Escribe el nombre del documento.'
+                        : null,
                   ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Obligatorio'),
-                  value: _obligatorio,
-                  onChanged: (v) => setState(() => _obligatorio = v),
-                ),
-                if (!nuevo)
+                  const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Activo'),
-                    subtitle: const Text(
-                      'Si lo desactivas, deja de pedirse en los expedientes.',
+                    title: const Text('Tiene vencimiento'),
+                    subtitle: Text(
+                      _vence
+                          ? 'Hay que renovarlo cada cierto tiempo'
+                          : 'Sin vigencia',
                     ),
-                    value: _activo,
-                    onChanged: (v) => setState(() => _activo = v),
+                    value: _vence,
+                    onChanged: (v) => setState(() => _vence = v),
                   ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _error!,
-                    style: TextStyle(color: tema.colorScheme.error),
+                  if (_vence)
+                    TextFormField(
+                      controller: _meses,
+                      keyboardType: TextInputType.number,
+                      onFieldSubmitted: (_) => _guardar(),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(3),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Vigencia en meses',
+                        prefixIcon: Icon(Icons.event_repeat),
+                      ),
+                      validator: (v) {
+                        final n = int.tryParse(v ?? '');
+                        if (n == null || n < 1) {
+                          return 'Escribe cuántos meses dura (1 o más).';
+                        }
+                        return null;
+                      },
+                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Obligatorio'),
+                    value: _obligatorio,
+                    onChanged: (v) => setState(() => _obligatorio = v),
+                  ),
+                  if (!nuevo)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Activo'),
+                      subtitle: const Text(
+                        'Si lo desactivas, deja de pedirse en los expedientes.',
+                      ),
+                      value: _activo,
+                      onChanged: (v) => setState(() => _activo = v),
+                    ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _error!,
+                      style: TextStyle(color: tema.colorScheme.error),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _guardando ? null : _guardar,
+                    icon: const Icon(Icons.save),
+                    label: Text(_guardando ? 'Guardando…' : 'Guardar'),
                   ),
                 ],
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: _guardando ? null : _guardar,
-                  icon: const Icon(Icons.save),
-                  label: Text(_guardando ? 'Guardando…' : 'Guardar'),
-                ),
-              ],
+              ),
             ),
           ),
         ),

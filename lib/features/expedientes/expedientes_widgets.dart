@@ -5,6 +5,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
+import '../../core/excel_simple.dart';
+import '../../core/exportar.dart';
+import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../../core/tema.dart';
 import 'expedientes_modelos.dart';
 import 'expedientes_service.dart';
@@ -369,9 +373,8 @@ Future<void> mostrarOpcionesAviso(
   BuildContext context,
   List<RegionPendientes> regiones,
 ) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
+  return mostrarFormulario<void>(
+    context,
     builder: (ctx) {
       final tema = Theme.of(ctx);
       return SafeArea(
@@ -429,6 +432,73 @@ Future<void> enviarAviso(
           .showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
     }
   }
+}
+
+/// Descarga (web) o comparte (celular) el Excel de documentos pendientes.
+Future<void> exportarAlertasExcel(
+  BuildContext context,
+  List<AlertaDocumento> alertas,
+) async {
+  try {
+    await exportarArchivo(
+      bytes: excelSimple(
+        hoja: 'Documentos',
+        encabezados: encabezadosExcelAlertas,
+        filas: filasExcelAlertas(alertas),
+      ),
+      nombre: 'documentos_pendientes_${hoyHonduras()}.xlsx',
+      mime: mimeExcel,
+      asunto: asuntoCorreoDocumentos,
+    );
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo exportar: ${mensajeDeError(e)}')),
+      );
+    }
+  }
+}
+
+/// Botón "Exportar Excel" de documentos pendientes.
+class BotonExportarAlertas extends StatelessWidget {
+  final List<AlertaDocumento> alertas;
+
+  const BotonExportarAlertas({super.key, required this.alertas});
+
+  @override
+  Widget build(BuildContext context) => FilledButton.tonalIcon(
+    onPressed: alertas.isEmpty
+        ? null
+        : () => exportarAlertasExcel(context, alertas),
+    icon: const Icon(Icons.download),
+    label: const Text('Exportar Excel'),
+  );
+}
+
+/// Menú "Avisar" con una opción por región (pantalla grande).
+class MenuAvisarRegion extends StatelessWidget {
+  final List<RegionPendientes> regiones;
+
+  const MenuAvisarRegion({super.key, required this.regiones});
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    builder: (context, ctrl, _) => OutlinedButton.icon(
+      onPressed: regiones.isEmpty
+          ? null
+          : () => ctrl.isOpen ? ctrl.close() : ctrl.open(),
+      icon: const Icon(Icons.send),
+      label: const Text('Avisar al jefe regional'),
+    ),
+    menuChildren: [
+      for (final r in regiones)
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.place_outlined),
+          onPressed: () => mostrarOpcionesAviso(context, [r]),
+          child: Text('${r.regionNombre} (${r.guardias.length})'),
+        ),
+    ],
+  );
 }
 
 /// Mensaje centrado para listas vacías.

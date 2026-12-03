@@ -2,9 +2,10 @@
 // Convierte un error en un texto para mostrar al usuario.
 // Si viene del servidor (PostgrestException), se muestra su mensaje TAL CUAL.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'red_io.dart' if (dart.library.js_interop) 'red_web.dart';
 
 /// Error con un mensaje ya listo para mostrar (validaciones de la app).
 class AvisoUsuario implements Exception {
@@ -25,7 +26,7 @@ String mensajeDeError(Object error) {
     return error.message;
   }
   if (error is AvisoUsuario) return error.mensaje;
-  if (error is SocketException || error is TimeoutException) {
+  if (error is TimeoutException || esErrorDeRedPlataforma(error)) {
     return 'No se pudo conectar. Revisa tu internet e intenta de nuevo.';
   }
   return 'Ocurrió un error inesperado. Intenta de nuevo.';

@@ -5,10 +5,12 @@
 // descuento, "Exportar PDF" y "Compartir texto".
 // Un período que llega hasta días futuros se corta en hoy.
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/errores.dart';
+import '../../core/exportar.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
+import '../../core/tabla.dart';
 import '../../core/tema.dart';
 import '../monitoreo/comunes.dart';
 import 'faltas_pdf.dart';
@@ -163,14 +165,11 @@ class _FaltasPeriodoPageState extends State<FaltasPeriodoPage> {
         lista: _lista,
       );
       final nombre = 'faltas_${desde}_a_$hasta.pdf';
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(bytes, mimeType: 'application/pdf', name: nombre),
-          ],
-          fileNameOverrides: [nombre],
-          subject: 'Faltas del período ${textoPeriodo(desde, hasta)}',
-        ),
+      await exportarArchivo(
+        bytes: bytes,
+        nombre: nombre,
+        mime: mimePdf,
+        asunto: 'Faltas del período ${textoPeriodo(desde, hasta)}',
       );
     } catch (e) {
       if (mounted) {
@@ -186,15 +185,203 @@ class _FaltasPeriodoPageState extends State<FaltasPeriodoPage> {
   Future<void> _compartirTexto() async {
     final desde = _desde, hasta = _hasta;
     if (desde == null || hasta == null) return;
-    await SharePlus.instance.share(
-      ShareParams(text: textoCompartirFaltas(desde, hasta, _lista)),
-    );
+    try {
+      await compartirTexto(textoCompartirFaltas(desde, hasta, _lista));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final listo = _desde != null && !_cargando && _error == null;
+    final controles = <Widget>[
+      SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<_Modo>(
+          segments: const [
+            ButtonSegment(
+              value: _Modo.primera,
+              label: Text('Primera quincena'),
+            ),
+            ButtonSegment(
+              value: _Modo.segunda,
+              label: Text('Segunda quincena'),
+            ),
+            ButtonSegment(value: _Modo.personalizado, label: Text('Rango')),
+          ],
+          selected: {_modo},
+          onSelectionChanged: _cargando
+              ? null
+              : (s) {
+                  setState(() => _modo = s.first);
+                  _cargar();
+                },
+        ),
+      ),
+      const SizedBox(height: 8),
+      if (_modo == _Modo.personalizado)
+        OutlinedButton.icon(
+          onPressed: _cargando ? null : _elegirRango,
+          icon: const Icon(Icons.date_range),
+          label: Text(textoPeriodo(_desdePers, _hastaPers)),
+        )
+      else
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Mes anterior',
+              onPressed: _cargando ? null : () => _moverMes(-1),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Text(
+                '${_meses[_mes - 1]} $_anio · '
+                '${textoPeriodo(_rango.desde, _rango.hasta)}',
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleSmall,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Mes siguiente',
+              onPressed: _cargando || (_anio == _h.year && _mes == _h.month)
+                  ? null
+                  : () => _moverMes(1),
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+      if (_desde != null && _hasta != null && _hasta != _rango.hasta)
+        Padding(
+          padding: const EdgeInsets.all(4),
+          child: Text(
+            'Se consulta hasta hoy: ${textoPeriodo(_desde!, _hasta!)}.',
+            style: tema.textTheme.bodySmall,
+          ),
+        ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: listo && !_exportando ? _exportarPdf : null,
+              icon: _exportando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.picture_as_pdf),
+              label: const Text('Exportar PDF'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: listo ? _compartirTexto : null,
+              icon: const Icon(Icons.share),
+              label: const Text('Compartir texto'),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      if (_cargando) const LinearProgressIndicator(),
+      if (_error != null) CajaError(_error!, alReintentar: _cargar),
+      if (_aviso != null)
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(_aviso!, textAlign: TextAlign.center),
+        ),
+    ];
+    if (context.usaTablas) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Faltas del período')),
+        body: VistaTabla(
+          arriba: [
+            AnchoFormulario(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: controles,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          tabla: listo && _aviso == null
+              ? TablaDatos<FaltaPeriodo>(
+                  filas: _lista,
+                  textoBuscar: 'Buscar guardia, carnet o puesto',
+                  ordenInicial: 7,
+                  ascendenteInicial: false,
+                  vacio:
+                      'Ningún guardia tiene días de descuento en este período.',
+                  columnas: [
+                    ColumnaTabla(
+                      titulo: 'Guardia',
+                      ancho: 200,
+                      flex: 4,
+                      texto: (f) => f.nombre,
+                    ),
+                    ColumnaTabla(
+                      titulo: 'Carnet',
+                      texto: (f) => f.codigoCarnet.isEmpty
+                          ? 'Sin carnet'
+                          : f.codigoCarnet,
+                    ),
+                    ColumnaTabla(
+                      titulo: 'Puesto',
+                      ancho: 160,
+                      flex: 3,
+                      filtrable: true,
+                      texto: (f) => f.puestoNombre,
+                    ),
+                    ColumnaTabla(
+                      titulo: 'Programados',
+                      numerica: true,
+                      texto: (f) => '${f.diasProgramados}',
+                      valor: (f) => f.diasProgramados,
+                    ),
+                    ColumnaTabla(
+                      titulo: 'Ausencias',
+                      numerica: true,
+                      texto: (f) => '${f.ausencias}',
+                      valor: (f) => f.ausencias,
+                    ),
+                    ColumnaTabla(
+                      titulo: 'Salidas antes',
+                      numerica: true,
+                      texto: (f) => '${f.salidasAnticipadas}',
+                      valor: (f) => f.salidasAnticipadas,
+                    ),
+                    ColumnaTabla(
+                      titulo: 'Tardanzas',
+                      numerica: true,
+                      texto: (f) => '${f.tardanzasNoCompensadas}',
+                      valor: (f) => f.tardanzasNoCompensadas,
+                    ),
+                    ColumnaTabla(
+                      titulo: 'Días desc.',
+                      numerica: true,
+                      texto: (f) => f.textoDescuento,
+                      valor: (f) => f.diasDescuento,
+                      celda: (ctx, f) => Text(
+                        f.textoDescuento,
+                        style: TextStyle(
+                          color: ctx.estados.alerta,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : null,
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Faltas del período')),
       body: RefreshIndicator(
@@ -202,107 +389,7 @@ class _FaltasPeriodoPageState extends State<FaltasPeriodoPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: [
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<_Modo>(
-                segments: const [
-                  ButtonSegment(
-                    value: _Modo.primera,
-                    label: Text('Primera quincena'),
-                  ),
-                  ButtonSegment(
-                    value: _Modo.segunda,
-                    label: Text('Segunda quincena'),
-                  ),
-                  ButtonSegment(
-                    value: _Modo.personalizado,
-                    label: Text('Rango'),
-                  ),
-                ],
-                selected: {_modo},
-                onSelectionChanged: _cargando
-                    ? null
-                    : (s) {
-                        setState(() => _modo = s.first);
-                        _cargar();
-                      },
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (_modo == _Modo.personalizado)
-              OutlinedButton.icon(
-                onPressed: _cargando ? null : _elegirRango,
-                icon: const Icon(Icons.date_range),
-                label: Text(textoPeriodo(_desdePers, _hastaPers)),
-              )
-            else
-              Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Mes anterior',
-                    onPressed: _cargando ? null : () => _moverMes(-1),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Expanded(
-                    child: Text(
-                      '${_meses[_mes - 1]} $_anio · '
-                      '${textoPeriodo(_rango.desde, _rango.hasta)}',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.titleSmall,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Mes siguiente',
-                    onPressed:
-                        _cargando || (_anio == _h.year && _mes == _h.month)
-                        ? null
-                        : () => _moverMes(1),
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ],
-              ),
-            if (_desde != null && _hasta != null && _hasta != _rango.hasta)
-              Padding(
-                padding: const EdgeInsets.all(4),
-                child: Text(
-                  'Se consulta hasta hoy: ${textoPeriodo(_desde!, _hasta!)}.',
-                  style: tema.textTheme.bodySmall,
-                ),
-              ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: listo && !_exportando ? _exportarPdf : null,
-                    icon: _exportando
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.picture_as_pdf),
-                    label: const Text('Exportar PDF'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: listo ? _compartirTexto : null,
-                    icon: const Icon(Icons.share),
-                    label: const Text('Compartir texto'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (_cargando) const LinearProgressIndicator(),
-            if (_error != null) CajaError(_error!, alReintentar: _cargar),
-            if (_aviso != null)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(_aviso!, textAlign: TextAlign.center),
-              ),
+            ...controles,
             if (listo)
               Padding(
                 padding: const EdgeInsets.all(4),

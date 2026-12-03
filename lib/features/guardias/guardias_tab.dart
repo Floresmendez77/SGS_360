@@ -1,10 +1,13 @@
 // lib/features/guardias/guardias_tab.dart
 // Pestaña "Guardias" (monitoreo, jefe_operaciones y rrhh): buscador por
 // nombre o código de carnet, lista con foto, puesto actual y "De baja", y
-// botón "Nuevo guardia".
+// botón "Nuevo guardia". En pantalla grande, tabla con orden, búsqueda y
+// filtro por estado (Paso 17).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
+import '../../core/responsivo.dart';
+import '../../core/tabla.dart';
 import '../monitoreo/comunes.dart';
 import '../rrhh/rrhh_service.dart' show coincideNombre;
 import 'detalle_guardia_page.dart';
@@ -85,13 +88,85 @@ class _GuardiasTabState extends State<GuardiasTab>
     final visibles = lista == null
         ? const <GuardiaResumen>[]
         : lista.where((g) => coincideGuardia(g, _busqueda.text)).toList();
+    final boton = FloatingActionButton.extended(
+      heroTag: 'nuevo_guardia',
+      onPressed: _nuevo,
+      icon: const Icon(Icons.person_add),
+      label: const Text('Nuevo guardia'),
+    );
+    if (context.usaTablas) {
+      return Scaffold(
+        floatingActionButton: boton,
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_error != null) CajaError(_error!, alReintentar: _cargar),
+              if (lista == null && _error == null)
+                const LinearProgressIndicator(),
+              if (lista != null)
+                Expanded(
+                  child: TablaDatos<GuardiaResumen>(
+                    filas: lista,
+                    textoBuscar: 'Buscar por nombre o carnet',
+                    ordenInicial: 1,
+                    vacio: 'Todavía no hay guardias registrados.',
+                    alTocar: _abrir,
+                    acciones: [
+                      IconButton(
+                        tooltip: 'Actualizar',
+                        onPressed: _cargar,
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ],
+                    columnas: [
+                      ColumnaTabla(
+                        titulo: 'Foto',
+                        ancho: 64,
+                        flex: 1,
+                        ordenable: false,
+                        texto: (_) => '',
+                        celda: (_, g) => FotoGuardia(
+                          ruta: g.fotoRuta,
+                          nombre: g.nombre,
+                          tamano: 36,
+                        ),
+                      ),
+                      ColumnaTabla(
+                        titulo: 'Nombre',
+                        ancho: 220,
+                        flex: 4,
+                        texto: (g) => g.nombre,
+                      ),
+                      ColumnaTabla(
+                        titulo: 'Carnet',
+                        texto: (g) => g.codigoCarnet,
+                      ),
+                      ColumnaTabla(
+                        titulo: 'Puesto vigente',
+                        ancho: 200,
+                        flex: 4,
+                        filtrable: true,
+                        texto: (g) => g.puesto ?? 'Sin puesto vigente',
+                      ),
+                      ColumnaTabla(
+                        titulo: 'Estado',
+                        filtrable: true,
+                        texto: (g) => g.activo ? 'Activo' : 'De baja',
+                        celda: (_, g) =>
+                            g.activo ? const Text('Activo') : const ChipBaja(),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'nuevo_guardia',
-        onPressed: _nuevo,
-        icon: const Icon(Icons.person_add),
-        label: const Text('Nuevo guardia'),
-      ),
+      floatingActionButton: boton,
       body: RefreshIndicator(
         onRefresh: _cargar,
         child: ListView(

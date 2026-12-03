@@ -5,8 +5,10 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/plataforma.dart';
 import '../monitoreo/comunes.dart';
 import '../supervisor/foto_en_vivo.dart';
 import 'guardias_logica.dart';
@@ -125,64 +127,68 @@ class _EditarDatosPageState extends State<EditarDatosPage> {
     final g = widget.detalle.guardia;
     return Scaffold(
       appBar: AppBar(title: const Text('Editar datos')),
-      body: AbsorbPointer(
-        absorbing: _guardando,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              children: [
-                if (_foto != null)
-                  FotoTomada(_foto!)
-                else
-                  FotoGuardia(
-                    ruta: g.fotoRuta,
-                    nombre: g.nombre,
-                    tamano: 96,
-                    redonda: false,
-                  ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _rutaSubida != null
-                      ? const Text('Foto nueva ya subida.')
-                      : OutlinedButton.icon(
-                          onPressed: _tomarFoto,
-                          icon: const Icon(Icons.photo_camera),
-                          label: Text(
-                            _foto == null ? 'Tomar foto nueva' : 'Repetir foto',
+      body: AnchoFormulario(
+        child: AbsorbPointer(
+          absorbing: _guardando,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  if (_foto != null)
+                    FotoTomada(_foto!)
+                  else
+                    FotoGuardia(
+                      ruta: g.fotoRuta,
+                      nombre: g.nombre,
+                      tamano: 96,
+                      redonda: false,
+                    ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _rutaSubida != null
+                        ? const Text('Foto nueva ya subida.')
+                        : OutlinedButton.icon(
+                            onPressed: _tomarFoto,
+                            icon: Icon(iconoBotonFoto),
+                            label: Text(
+                              hayCamaraEnVivo && _foto == null
+                                  ? 'Tomar foto nueva'
+                                  : textoBotonFoto(repetir: _foto != null),
+                            ),
                           ),
-                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _nombre,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: 'Nombre completo',
+                  border: const OutlineInputBorder(),
+                  errorText: _errorNombre,
+                ),
+              ),
+              if (_veDni) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _dni,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: 'DNI (13 dígitos)',
+                    border: const OutlineInputBorder(),
+                    errorText: _errorDni,
+                  ),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _nombre,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: 'Nombre completo',
-                border: const OutlineInputBorder(),
-                errorText: _errorNombre,
-              ),
-            ),
-            if (_veDni) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _dni,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: 'DNI (13 dígitos)',
-                  border: const OutlineInputBorder(),
-                  errorText: _errorDni,
-                ),
-              ),
+              const SizedBox(height: 16),
+              if (_errorEnvio != null) CajaError(_errorEnvio!),
+              if (_guardando) const LinearProgressIndicator(),
+              const SizedBox(height: 8),
+              _botonGuardar(_guardando, _guardar, 'Guardar cambios'),
             ],
-            const SizedBox(height: 16),
-            if (_errorEnvio != null) CajaError(_errorEnvio!),
-            if (_guardando) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            _botonGuardar(_guardando, _guardar, 'Guardar cambios'),
-          ],
+          ),
         ),
       ),
     );
@@ -238,32 +244,34 @@ class _EditarTurnoPageState extends State<EditarTurnoPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Editar turno')),
-      body: AbsorbPointer(
-        absorbing: _guardando,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              '${widget.nombre} · ${widget.turno.puesto}',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            SelectorTurno(
-              entrada: _entrada,
-              salida: _salida,
-              diasLibres: _dias,
-              alCambiarEntrada: (h) => setState(() => _entrada = h),
-              alCambiarSalida: (h) => setState(() => _salida = h),
-              alCambiarDias: (d) => setState(() => _dias = d),
-              errorHoras: _errorHoras,
-              errorDias: _errorDias,
-            ),
-            const SizedBox(height: 16),
-            if (_errorEnvio != null) CajaError(_errorEnvio!),
-            if (_guardando) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            _botonGuardar(_guardando, _guardar, 'Guardar turno'),
-          ],
+      body: AnchoFormulario(
+        child: AbsorbPointer(
+          absorbing: _guardando,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                '${widget.nombre} · ${widget.turno.puesto}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 16),
+              SelectorTurno(
+                entrada: _entrada,
+                salida: _salida,
+                diasLibres: _dias,
+                alCambiarEntrada: (h) => setState(() => _entrada = h),
+                alCambiarSalida: (h) => setState(() => _salida = h),
+                alCambiarDias: (d) => setState(() => _dias = d),
+                errorHoras: _errorHoras,
+                errorDias: _errorDias,
+              ),
+              const SizedBox(height: 16),
+              if (_errorEnvio != null) CajaError(_errorEnvio!),
+              if (_guardando) const LinearProgressIndicator(),
+              const SizedBox(height: 8),
+              _botonGuardar(_guardando, _guardar, 'Guardar turno'),
+            ],
+          ),
         ),
       ),
     );
@@ -383,62 +391,64 @@ class _CambiarPuestoPageState extends State<CambiarPuestoPage> {
     final puestos = _puestos;
     return Scaffold(
       appBar: AppBar(title: const Text('Cambiar de puesto')),
-      body: AbsorbPointer(
-        absorbing: _guardando,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              widget.actual == null
-                  ? '${widget.nombre} · sin puesto vigente'
-                  : '${widget.nombre} · ahora en ${widget.actual!.puesto}',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            if (_errorPuestos != null)
-              CajaError(_errorPuestos!, alReintentar: _cargarPuestos)
-            else if (puestos == null)
-              const LinearProgressIndicator()
-            else
-              DropdownButtonFormField<String>(
-                initialValue: _puestoId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Puesto nuevo',
-                  border: const OutlineInputBorder(),
-                  errorText: _errorPuesto,
-                ),
-                items: [
-                  for (final p in puestos)
-                    DropdownMenuItem(value: p.id, child: Text(p.nombre)),
-                ],
-                onChanged: (v) => setState(() => _puestoId = v),
+      body: AnchoFormulario(
+        child: AbsorbPointer(
+          absorbing: _guardando,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                widget.actual == null
+                    ? '${widget.nombre} · sin puesto vigente'
+                    : '${widget.nombre} · ahora en ${widget.actual!.puesto}',
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-            const SizedBox(height: 16),
-            SelectorTurno(
-              entrada: _entrada,
-              salida: _salida,
-              diasLibres: _dias,
-              alCambiarEntrada: (h) => setState(() => _entrada = h),
-              alCambiarSalida: (h) => setState(() => _salida = h),
-              alCambiarDias: (d) => setState(() => _dias = d),
-              errorHoras: _errorHoras,
-              errorDias: _errorDias,
-            ),
-            const SizedBox(height: 16),
-            SelectorFechaInicio(
-              etiqueta: 'Desde',
-              fecha: _desde,
-              hoy: _hoy,
-              alCambiar: (f) => setState(() => _desde = f),
-              error: _errorFecha,
-            ),
-            const SizedBox(height: 16),
-            if (_errorEnvio != null) CajaError(_errorEnvio!),
-            if (_guardando) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            _botonGuardar(_guardando, _guardar, 'Cambiar de puesto'),
-          ],
+              const SizedBox(height: 16),
+              if (_errorPuestos != null)
+                CajaError(_errorPuestos!, alReintentar: _cargarPuestos)
+              else if (puestos == null)
+                const LinearProgressIndicator()
+              else
+                DropdownButtonFormField<String>(
+                  initialValue: _puestoId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Puesto nuevo',
+                    border: const OutlineInputBorder(),
+                    errorText: _errorPuesto,
+                  ),
+                  items: [
+                    for (final p in puestos)
+                      DropdownMenuItem(value: p.id, child: Text(p.nombre)),
+                  ],
+                  onChanged: (v) => setState(() => _puestoId = v),
+                ),
+              const SizedBox(height: 16),
+              SelectorTurno(
+                entrada: _entrada,
+                salida: _salida,
+                diasLibres: _dias,
+                alCambiarEntrada: (h) => setState(() => _entrada = h),
+                alCambiarSalida: (h) => setState(() => _salida = h),
+                alCambiarDias: (d) => setState(() => _dias = d),
+                errorHoras: _errorHoras,
+                errorDias: _errorDias,
+              ),
+              const SizedBox(height: 16),
+              SelectorFechaInicio(
+                etiqueta: 'Desde',
+                fecha: _desde,
+                hoy: _hoy,
+                alCambiar: (f) => setState(() => _desde = f),
+                error: _errorFecha,
+              ),
+              const SizedBox(height: 16),
+              if (_errorEnvio != null) CajaError(_errorEnvio!),
+              if (_guardando) const LinearProgressIndicator(),
+              const SizedBox(height: 8),
+              _botonGuardar(_guardando, _guardar, 'Cambiar de puesto'),
+            ],
+          ),
         ),
       ),
     );

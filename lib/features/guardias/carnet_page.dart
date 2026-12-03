@@ -7,9 +7,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/errores.dart';
+import '../../core/exportar.dart';
 import '../monitoreo/comunes.dart';
 import '../rrhh/dialogo_motivo.dart';
 import 'guardias_service.dart';
@@ -78,18 +78,11 @@ class _CarnetPageState extends State<CarnetPage> {
       }
       final nombre =
           'carnet_${g.codigoCarnet.isEmpty ? g.id : g.codigoCarnet}.png';
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              datos.buffer.asUint8List(),
-              mimeType: 'image/png',
-              name: nombre,
-            ),
-          ],
-          fileNameOverrides: [nombre],
-          subject: 'Carnet de ${g.nombre}',
-        ),
+      await exportarArchivo(
+        bytes: datos.buffer.asUint8List(),
+        nombre: nombre,
+        mime: mimePng,
+        asunto: 'Carnet de ${g.nombre}',
       );
     } catch (e) {
       if (mounted) {

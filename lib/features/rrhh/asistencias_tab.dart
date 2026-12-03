@@ -1,12 +1,14 @@
 // lib/features/rrhh/asistencias_tab.dart
 // Pestaña "Asistencias": rango de fechas (por defecto, últimos 7 días),
 // búsqueda por nombre de guardia, detalle con correcciones y el botón
-// "Registrar falta manual".
+// "Registrar falta manual". En pantalla grande, tabla (Paso 17).
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/tema.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
+import '../../core/tabla.dart';
+import '../../core/tema.dart';
 import '../monitoreo/comunes.dart';
 import 'detalle_asistencia_page.dart';
 import 'falta_manual_page.dart';
@@ -100,9 +102,89 @@ class _AsistenciasTabState extends State<AsistenciasTab>
     if (ok == true && mounted) await _cargar();
   }
 
+  (Color, Color) _colores(BuildContext context, String estado) {
+    final est = context.estados;
+    return switch (estado) {
+      'asistio' => (est.okFondo, est.okTexto),
+      'tardo' => (est.tardeFondo, est.tardeTexto),
+      'no_asistio' => (est.alertaFondo, est.alertaTexto),
+      _ => (est.neutroFondo, est.neutroTexto),
+    };
+  }
+
+  Widget _tabla(BuildContext context) => VistaTabla(
+    arriba: [
+      if (_cargando) const LinearProgressIndicator(),
+      if (_error != null) CajaError(_error!, alReintentar: _cargar),
+      AvisosDatos(_avisos),
+    ],
+    tabla: TablaDatos<AsistenciaRrhh>(
+      filas: _lista,
+      textoBuscar: 'Buscar guardia o puesto',
+      ordenInicial: 0,
+      ascendenteInicial: false,
+      vacio: 'No hay asistencias en ese rango.',
+      alTocar: _abrir,
+      acciones: [
+        OutlinedButton.icon(
+          onPressed: _elegirRango,
+          icon: const Icon(Icons.date_range),
+          label: Text('${fechaCorta(_desde)} – ${fechaCorta(_hasta)}'),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: _faltaManual,
+          icon: const Icon(Icons.person_off),
+          label: const Text('Falta manual'),
+        ),
+      ],
+      columnas: [
+        ColumnaTabla(
+          titulo: 'Fecha',
+          texto: (a) => fechaCorta(a.fecha),
+          valor: (a) => a.fecha,
+        ),
+        ColumnaTabla(
+          titulo: 'Guardia',
+          ancho: 200,
+          flex: 4,
+          texto: (a) => a.guardia,
+        ),
+        ColumnaTabla(
+          titulo: 'Puesto',
+          ancho: 180,
+          flex: 3,
+          filtrable: true,
+          texto: (a) => a.puesto,
+        ),
+        ColumnaTabla(
+          titulo: 'Estado',
+          ancho: 140,
+          filtrable: true,
+          texto: (a) => a.estadoTexto,
+          celda: (ctx, a) {
+            final (fondo, color) = _colores(ctx, a.estado);
+            return EtiquetaTabla(a.estadoTexto, fondo: fondo, color: color);
+          },
+        ),
+        ColumnaTabla(
+          titulo: 'Observaciones',
+          ancho: 200,
+          flex: 3,
+          ordenable: false,
+          texto: (a) => [
+            if (a.sinCarnet) 'Sin carnet',
+            if (a.salidaAnticipada) 'Salida antes',
+            if (a.esTardanza) a.resultadoTardanza,
+          ].join(' · '),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (context.usaTablas) return _tabla(context);
     final visibles = _lista
         .where((a) => coincideNombre(a.guardia, _busqueda.text))
         .toList();

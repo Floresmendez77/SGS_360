@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../../core/tema.dart';
 import 'comunes.dart';
 import 'monitoreo_service.dart';
@@ -104,7 +105,10 @@ class _VisitasTabState extends State<VisitasTab>
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-          for (final v in _visitas) _tarjeta(context, v),
+          CuadriculaTarjetas(
+            espacio: 8,
+            children: [for (final v in _visitas) _tarjeta(context, v)],
+          ),
         ],
       ),
     );

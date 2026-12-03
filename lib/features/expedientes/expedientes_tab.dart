@@ -5,12 +5,16 @@
 //   "Avisar" por región (WhatsApp o correo).
 // - Buscador por nombre o carnet, "Solo con pendientes" y "Ver todos"
 //   (expedientes_listar). Tocar un guardia abre su expediente.
+// - En pantalla grande: totales y tabla de guardias (expedientes_listar)
+//   con orden, búsqueda, filtros, "Avisar" y "Exportar Excel" (Paso 17).
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
+import '../../core/tabla.dart';
 import '../../core/tema.dart';
 import '../monitoreo/comunes.dart';
 import 'expediente_page.dart';
@@ -45,7 +49,18 @@ class _ExpedientesTabState extends State<ExpedientesTab>
   bool get wantKeepAlive => true;
 
   /// Con búsqueda o "Ver todos" se usa expedientes_listar.
-  bool get _modoLista => !_soloPendientes || _buscar.text.trim().isNotEmpty;
+  bool get _modoLista =>
+      _usaTablas || !_soloPendientes || _buscar.text.trim().isNotEmpty;
+  bool _usaTablas = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final t = context.usaTablas;
+    final cambio = t && !_usaTablas;
+    _usaTablas = t;
+    if (cambio && !_cargando) _cargarLista();
+  }
 
   @override
   void initState() {
@@ -124,6 +139,7 @@ class _ExpedientesTabState extends State<ExpedientesTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (_usaTablas) return _vistaTabla(context);
     final tema = Theme.of(context);
     final filtradas = filtrarAlertas(_alertas, problema: _problema);
     final regiones = agruparPorRegion(filtradas);
@@ -205,6 +221,122 @@ class _ExpedientesTabState extends State<ExpedientesTab>
                 ),
             ],
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _vistaTabla(BuildContext context) {
+    final est = context.estados;
+    Widget contador(int n, String estado) =>
+        n == 0 ? const Text('0') : ChipEstado(estado, texto: '$n');
+    return VistaTabla(
+      arriba: [
+        FilaTotales(totales: totalesDe(_alertas)),
+        const SizedBox(height: 8),
+        if (_cargando || _cargandoLista) const LinearProgressIndicator(),
+        if (_error != null) CajaError(_error!, alReintentar: _cargar),
+      ],
+      tabla: TablaDatos<ResumenExpediente>(
+        filas: _resumenes,
+        textoBuscar: 'Buscar por nombre o carnet',
+        ordenInicial: 7,
+        ascendenteInicial: false,
+        vacio: 'No se encontraron guardias.',
+        alTocar: (r) => _abrir(r.guardiaId, r.nombre),
+        acciones: [
+          FilterChip(
+            label: const Text('Solo con pendientes'),
+            selected: _soloPendientes,
+            onSelected: (v) {
+              setState(() => _soloPendientes = v);
+              _cargarLista();
+            },
+          ),
+          MenuAvisarRegion(regiones: agruparPorRegion(_alertas)),
+          BotonExportarAlertas(alertas: _alertas),
+          IconButton(
+            tooltip: 'Actualizar',
+            onPressed: _cargar,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+        columnas: [
+          ColumnaTabla(
+            titulo: 'Guardia',
+            ancho: 200,
+            flex: 4,
+            texto: (r) => r.nombre,
+          ),
+          ColumnaTabla(titulo: 'Carnet', texto: (r) => r.codigoCarnet),
+          ColumnaTabla(
+            titulo: 'Región',
+            ancho: 130,
+            filtrable: true,
+            texto: (r) => r.regionNombre,
+          ),
+          ColumnaTabla(
+            titulo: 'Puesto',
+            ancho: 150,
+            flex: 3,
+            filtrable: true,
+            texto: (r) => r.puestoNombre,
+          ),
+          ColumnaTabla(
+            titulo: 'Proyecto',
+            filtrable: true,
+            texto: (r) => r.proyecto ?? '—',
+          ),
+          ColumnaTabla(
+            titulo: 'Ingreso',
+            texto: (r) =>
+                r.fechaIngreso == null ? '—' : fechaCorta(r.fechaIngreso!),
+            valor: (r) => r.fechaIngreso ?? '',
+          ),
+          ColumnaTabla(
+            titulo: 'Al día',
+            ancho: 130,
+            texto: (r) => '${r.docsOk} de ${r.docsTotal}',
+            valor: (r) => r.avance,
+            celda: (_, r) => Row(
+              children: [
+                Expanded(
+                  child: LinearProgressIndicator(
+                    value: r.avance,
+                    minHeight: 6,
+                    color: r.tienePendientes ? est.tarde : est.ok,
+                    backgroundColor: est.neutroFondo,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('${r.docsOk}/${r.docsTotal}'),
+              ],
+            ),
+          ),
+          ColumnaTabla(
+            titulo: 'Vencidos',
+            numerica: true,
+            ancho: 96,
+            texto: (r) => '${r.vencidos}',
+            valor: (r) => r.vencidos,
+            celda: (_, r) => contador(r.vencidos, 'vencido'),
+          ),
+          ColumnaTabla(
+            titulo: 'Faltantes',
+            numerica: true,
+            ancho: 96,
+            texto: (r) => '${r.faltantes}',
+            valor: (r) => r.faltantes,
+            celda: (_, r) => contador(r.faltantes, 'faltante'),
+          ),
+          ColumnaTabla(
+            titulo: 'Por vencer',
+            numerica: true,
+            ancho: 96,
+            texto: (r) => '${r.porVencer}',
+            valor: (r) => r.porVencer,
+            celda: (_, r) => contador(r.porVencer, 'por_vencer'),
+          ),
         ],
       ),
     );

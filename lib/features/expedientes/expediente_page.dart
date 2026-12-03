@@ -8,6 +8,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../guardias/guardias_logica.dart' show dniConGuiones, normalizarDni;
@@ -223,41 +224,51 @@ class _ExpedientePageState extends State<ExpedientePage> {
           child: _Progreso(paso: _paso, alTocar: _guardando ? null : _ir),
         ),
       ),
-      body: _cargando && e == null
-          ? const Center(child: CircularProgressIndicator())
-          : e == null
-          ? ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                CajaError(_error ?? 'Sin datos.', alReintentar: _cargar),
-              ],
-            )
-          : Column(
-              children: [
-                if (_cargando || _guardando) const LinearProgressIndicator(),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: CajaError(_error!, alReintentar: _cargar),
-                  ),
-                Expanded(
-                  child: PageView(
-                    controller: _paginas,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      _paso1(),
-                      _paso2(),
-                      _PasoDocumentos(
-                        expediente: e,
-                        soloLectura: widget.soloLectura,
-                        alCambiar: () => _cargar(soloDocumentos: true),
+      body: AnchoFormulario(
+        child: _cargando && e == null
+            ? const Center(child: CircularProgressIndicator())
+            : e == null
+            ? ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  CajaError(_error ?? 'Sin datos.', alReintentar: _cargar),
+                ],
+              )
+            : Column(
+                children: [
+                  if (_cargando || _guardando) const LinearProgressIndicator(),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: CajaError(_error!, alReintentar: _cargar),
+                    ),
+                  Expanded(
+                    // Ctrl+Enter guarda el paso 1 o 2.
+                    child: AtajosFormulario(
+                      alGuardar: widget.soloLectura || _guardando || _paso == 2
+                          ? null
+                          : _guardarYSeguir,
+                      child: PageView(
+                        controller: _paginas,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: [
+                          _paso1(),
+                          _paso2(),
+                          _PasoDocumentos(
+                            expediente: e,
+                            soloLectura: widget.soloLectura,
+                            alCambiar: () => _cargar(soloDocumentos: true),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-      bottomNavigationBar: e == null ? null : _barraInferior(),
+                ],
+              ),
+      ),
+      bottomNavigationBar: e == null
+          ? null
+          : AnchoFormulario(child: _barraInferior()),
     );
   }
 

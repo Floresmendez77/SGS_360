@@ -9,6 +9,7 @@
 // "Reactivar" (guardia de baja) para rrhh y jefe_operaciones.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../bajas/bajas_service.dart' show puedeReactivar;
@@ -98,15 +99,17 @@ class _DetalleGuardiaPageState extends State<DetalleGuardiaPage> {
     final d = _d;
     return Scaffold(
       appBar: AppBar(title: Text(d?.guardia.nombre ?? 'Guardia')),
-      body: RefreshIndicator(
-        onRefresh: _cargar,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_error != null) CajaError(_error!, alReintentar: _cargar),
-            if (d == null && _error == null) const LinearProgressIndicator(),
-            if (d != null) ..._contenido(context, d),
-          ],
+      body: AnchoFormulario(
+        child: RefreshIndicator(
+          onRefresh: _cargar,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (_error != null) CajaError(_error!, alReintentar: _cargar),
+              if (d == null && _error == null) const LinearProgressIndicator(),
+              if (d != null) ..._contenido(context, d),
+            ],
+          ),
         ),
       ),
     );

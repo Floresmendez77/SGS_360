@@ -817,3 +817,32 @@ String? _fechaONula(Object? v) {
   if (s == null) return null;
   return s.length >= 10 ? s.substring(0, 10) : s;
 }
+
+// ---------- Exportar (Paso 17) ----------
+
+const encabezadosExcelAlertas = [
+  'Guardia',
+  'Carnet',
+  'Región',
+  'Puesto',
+  'Documento',
+  'Problema',
+  'Vence',
+  'Detalle',
+];
+
+/// Filas del Excel de documentos pendientes (sin cuentas ni DNI).
+List<List<Object?>> filasExcelAlertas(Iterable<AlertaDocumento> l) => [
+  for (final g in agruparPorRegion(l).expand((r) => r.guardias))
+    for (final a in g.alertas)
+      [
+        a.guardiaNombre,
+        a.codigoCarnet,
+        a.regionNombre,
+        a.puestoNombre,
+        a.tipoNombre,
+        nombreEstado(a.problema),
+        a.fechaVencimiento == null ? '' : fechaCorta(a.fechaVencimiento!),
+        textoAlerta(a),
+      ],
+];

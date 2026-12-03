@@ -1,6 +1,5 @@
 # Ícono de la app (logo SGS). Tomado de sgs_logo_flutter/flutter_launcher_icons.yaml.
-# El proyecto solo tiene Android: iOS, web y Windows quedan desactivados
-# (si se agregan esas plataformas, se pueden volver a activar).
+# Android y web (Paso 17). iOS y Windows quedan desactivados.
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: false
@@ -8,3 +7,8 @@ flutter_launcher_icons:
   min_sdk_android: 21
   adaptive_icon_background: "#63B1E1"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#1E4FA3"
+    theme_color: "#1E4FA3"

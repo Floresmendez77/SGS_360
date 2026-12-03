@@ -276,52 +276,55 @@ class _MiniaturaEvidenciaState extends State<MiniaturaEvidencia> {
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              FotoAmpliadaPage(ruta: widget.ruta, titulo: widget.titulo),
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                FotoAmpliadaPage(ruta: widget.ruta, titulo: widget.titulo),
+          ),
         ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 64,
-          height: 64,
-          child: FutureBuilder<String>(
-            future: _url,
-            builder: (context, snap) {
-              if (snap.hasError) {
-                return Tooltip(
-                  message: mensajeDeError(snap.error!),
-                  child: ColoredBox(
-                    color: esquema.errorContainer,
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: esquema.onErrorContainer,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: 64,
+            height: 64,
+            child: FutureBuilder<String>(
+              future: _url,
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Tooltip(
+                    message: mensajeDeError(snap.error!),
+                    child: ColoredBox(
+                      color: esquema.errorContainer,
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: esquema.onErrorContainer,
+                      ),
                     ),
-                  ),
-                );
-              }
-              if (!snap.hasData) {
-                return ColoredBox(
-                  color: esquema.surfaceContainerHighest,
-                  child: const Center(
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  );
+                }
+                if (!snap.hasData) {
+                  return ColoredBox(
+                    color: esquema.surfaceContainerHighest,
+                    child: const Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
                     ),
-                  ),
+                  );
+                }
+                return Image.network(
+                  snap.data!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      const Icon(Icons.broken_image_outlined),
                 );
-              }
-              return Image.network(
-                snap.data!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    const Icon(Icons.broken_image_outlined),
-              );
-            },
+              },
+            ),
           ),
         ),
       ),
