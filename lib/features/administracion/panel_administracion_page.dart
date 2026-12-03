@@ -2,7 +2,7 @@
 // Panel del rol "administracion": pestañas Planilla (por región, exportar
 // Excel y PDF, cerrar planilla), Bajas (resumen y lista, sin reactivar) y
 // Ausencias (ausencias registradas y reportes de incapacidad o
-// fallecimiento, solo lectura). En la barra: Faltas del período y Faltantes
+// fallecimiento, solo lectura) y Expedientes (solo lectura, Paso 16). En la barra: Faltas del período y Faltantes
 // de hoy.
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +11,7 @@ import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../bajas/bajas_page.dart';
+import '../expedientes/expedientes_tab.dart';
 import '../faltas/faltantes_card.dart';
 import '../faltas/faltas_periodo_page.dart';
 import '../reportes_ausencia/reportes_ausencia_page.dart';
@@ -28,7 +29,7 @@ class PanelAdministracionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Administración', perfil: perfil),
@@ -46,10 +47,13 @@ class PanelAdministracionPage extends StatelessWidget {
             const BotonSalir(),
           ],
           bottom: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Planilla'),
               Tab(text: 'Bajas'),
               Tab(text: 'Ausencias'),
+              Tab(text: 'Expedientes'),
             ],
           ),
         ),
@@ -58,6 +62,7 @@ class PanelAdministracionPage extends StatelessWidget {
             const PlanillaAdminTab(),
             BajasPage(rol: perfil.rol, embebida: true),
             const _AusenciasLectura(),
+            const ExpedientesTab(soloLectura: true),
           ],
         ),
       ),

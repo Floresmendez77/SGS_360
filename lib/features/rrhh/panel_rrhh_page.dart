@@ -2,7 +2,8 @@
 // Panel de RRHH: pestañas Tardanzas, Faltistas, Asistencias, Salarios,
 // Planilla, Guardias y Supervisores. En la barra: Reportes por verificar
 // (con contador de pendientes), Faltas del período y el menú con Ausencias
-// (registrar y anular) y Bajas (reactivar y revisar).
+// (registrar y anular), Bajas (reactivar y revisar) y Tipos de documento.
+// Pestaña Expedientes (Paso 16): documentos pendientes y expedientes.
 import 'package:material_ui/material_ui.dart';
 
 import '../ausencias/ausencias_page.dart';
@@ -11,6 +12,8 @@ import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../bajas/bajas_page.dart';
 import '../dotacion/faltistas_tab.dart';
+import '../expedientes/expedientes_tab.dart';
+import '../expedientes/tipos_documento_page.dart';
 import '../faltas/faltas_periodo_page.dart';
 import '../guardias/guardias_tab.dart';
 import '../reportes_ausencia/reportes_ausencia_page.dart';
@@ -73,7 +76,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 7,
+      length: 8,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'RRHH', perfil: widget.perfil),
@@ -117,6 +120,13 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
                     title: Text('Bajas'),
                   ),
                 ),
+                const PopupMenuItem(
+                  value: TiposDocumentoPage(),
+                  child: ListTile(
+                    leading: Icon(Icons.folder_copy_outlined),
+                    title: Text('Tipos de documento'),
+                  ),
+                ),
               ],
             ),
             const BotonSalir(),
@@ -142,6 +152,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
               const Tab(text: 'Planilla'),
               const Tab(text: 'Guardias'),
               const Tab(text: 'Supervisores'),
+              const Tab(text: 'Expedientes'),
             ],
           ),
         ),
@@ -154,6 +165,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
             const PlanillaTab(),
             GuardiasTab(rol: widget.perfil.rol),
             const PuntualidadTab(),
+            const ExpedientesTab(),
           ],
         ),
       ),

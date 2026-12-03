@@ -4,7 +4,7 @@
 // Visitas de hoy y Guardias. En la barra: Mapa, Administración y el menú
 // con Ausencias y Reportes de ausencia (solo lectura), Bajas (con "Revisar
 // bajas"; jefe_operaciones también reactiva) y, para jefe_operaciones,
-// Faltas del período.
+// Faltas del período, y Documentos (pendientes por región, Paso 16).
 import 'package:material_ui/material_ui.dart';
 
 import '../admin/admin_page.dart';
@@ -15,6 +15,7 @@ import '../auth/titulo_panel.dart';
 import '../bajas/bajas_page.dart';
 import '../dotacion/dotacion_service.dart' show puedeFijarDotacion;
 import '../dotacion/dotacion_tab.dart';
+import '../expedientes/documentos_alertas_page.dart';
 import '../faltas/faltas_periodo_page.dart';
 import '../guardias/guardias_tab.dart';
 import '../mapa/mapa_page.dart';
@@ -91,6 +92,13 @@ class _PanelMonitoreoPageState extends State<PanelMonitoreoPage> {
                   child: const ListTile(
                     leading: Icon(Icons.person_remove),
                     title: Text('Bajas'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: DocumentosAlertasPage(),
+                  child: ListTile(
+                    leading: Icon(Icons.folder_shared_outlined),
+                    title: Text('Documentos'),
                   ),
                 ),
                 if (widget.perfil.rol == 'jefe_operaciones')

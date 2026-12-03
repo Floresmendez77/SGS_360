@@ -4,7 +4,7 @@
 // completa / incompleta, cumplimiento de supervisores y rondas de jefes
 // regionales), Planilla en lectura (sin cerrar y sin Salarios) y
 // Llamados de atención en lectura. En la barra: Mapa, Faltas del período y
-// Ausencias (solo lectura).
+// Ausencias (solo lectura) y Documentos (pendientes por región, Paso 16).
 // El servidor también debe negar fijar_salario y cerrar_planilla a este
 // rol; la app solo no ofrece esas acciones.
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +15,7 @@ import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../bajas/bajas_mes_card.dart';
 import '../dotacion/resumen_dotacion_card.dart';
+import '../expedientes/documentos_alertas_page.dart';
 import '../faltas/faltantes_card.dart';
 import '../faltas/faltas_periodo_page.dart';
 import '../llamados/llamados_tab.dart';
@@ -55,6 +56,15 @@ class PanelGerenciaPage extends StatelessWidget {
               icon: const Icon(Icons.event_available),
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(builder: (_) => const AusenciasPage()),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Documentos',
+              icon: const Icon(Icons.folder_shared_outlined),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const DocumentosAlertasPage(),
+                ),
               ),
             ),
             const BotonSalir(),
