@@ -5,6 +5,7 @@
 // Desde "Faltistas" se abre con la fecha y el guardia ya llenos.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../monitoreo/comunes.dart';
@@ -182,83 +183,85 @@ class _FaltaManualPageState extends State<FaltaManualPage> {
         .toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Registrar falta manual')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event),
-            title: const Text('Fecha de la falta'),
-            subtitle: Text(fechaCorta(_fecha)),
-            trailing: TextButton(
-              onPressed: _enviando ? null : _elegirFecha,
-              child: const Text('Cambiar'),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text('Guardia', style: tema.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          TextField(
-            controller: _busqueda,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Buscar guardia por nombre',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 8),
-          if (_cargando) const LinearProgressIndicator(),
-          if (_errorCarga != null)
-            CajaError(_errorCarga!, alReintentar: _cargar),
-          AvisosDatos(_avisos),
-          if (!_cargando && _errorCarga == null && visibles.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                'No hay guardias con asignación vigente en esa fecha.',
+      body: AnchoFormulario(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.event),
+              title: const Text('Fecha de la falta'),
+              subtitle: Text(fechaCorta(_fecha)),
+              trailing: TextButton(
+                onPressed: _enviando ? null : _elegirFecha,
+                child: const Text('Cambiar'),
               ),
             ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 320),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final a in visibles)
-                  ListTile(
-                    selected: _elegida?.id == a.id,
-                    selectedTileColor: tema.colorScheme.primaryContainer,
-                    leading: Icon(
-                      _elegida?.id == a.id
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
+            const SizedBox(height: 8),
+            Text('Guardia', style: tema.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _busqueda,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Buscar guardia por nombre',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            if (_cargando) const LinearProgressIndicator(),
+            if (_errorCarga != null)
+              CajaError(_errorCarga!, alReintentar: _cargar),
+            AvisosDatos(_avisos),
+            if (!_cargando && _errorCarga == null && visibles.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  'No hay guardias con asignación vigente en esa fecha.',
+                ),
+              ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 320),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final a in visibles)
+                    ListTile(
+                      selected: _elegida?.id == a.id,
+                      selectedTileColor: tema.colorScheme.primaryContainer,
+                      leading: Icon(
+                        _elegida?.id == a.id
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                      ),
+                      title: Text(a.guardia),
+                      subtitle: Text('${a.puesto} · Turno ${a.turno}'),
+                      onTap: _enviando
+                          ? null
+                          : () => setState(() => _elegida = a),
                     ),
-                    title: Text(a.guardia),
-                    subtitle: Text('${a.puesto} · Turno ${a.turno}'),
-                    onTap: _enviando
-                        ? null
-                        : () => setState(() => _elegida = a),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _motivo,
-            enabled: !_enviando,
-            minLines: 2,
-            maxLines: 4,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: 'Motivo (mínimo $minLetrasMotivo letras)',
-              errorText: _errorMotivo,
-              border: const OutlineInputBorder(),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _motivo,
+              enabled: !_enviando,
+              minLines: 2,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Motivo (mínimo $minLetrasMotivo letras)',
+                errorText: _errorMotivo,
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          if (_errorEnvio != null) CajaError(_errorEnvio!),
-        ],
+            const SizedBox(height: 12),
+            if (_errorEnvio != null) CajaError(_errorEnvio!),
+          ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

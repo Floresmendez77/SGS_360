@@ -6,13 +6,18 @@
 // se expanden y contraen, con subtotales) y total general.
 // "Exportar Excel", "Exportar PDF" y "Cerrar planilla" (irreversible; los
 // errores del servidor se muestran tal cual).
-import 'dart:typed_data';
-
+// En web los archivos se descargan; en el celular se comparten (Paso 17).
+// Paso 17b: "Todas las regiones" por defecto, tarjetas resumen, filtros en
+// una barra (período, región, puesto y búsqueda), columna Observaciones,
+// tabla a todo el ancho y Excel/PDF de lo que se ve (con los filtros).
+// Se abre desde el menú y desde la tarjeta "Neto a pagar" del Inicio.
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/errores.dart';
+import '../../core/exportar.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
+import '../../core/tabla.dart' show normalizarBusqueda;
 import '../../core/tema.dart';
 import '../faltas/faltas_service.dart'
     show primeraQuincena, segundaQuincena, textoPeriodo, validarRango31;
@@ -29,14 +34,25 @@ const _meses = [
 ];
 
 // Anchos de las columnas (mismo orden que columnasPlanilla).
-const _anchos = <double>[90, 200, 200, 90, 90, 90, 90, 105, 115, 115, 115];
+const _anchos = <double>[
+  90, 200, 200, 90, 90, 90, 90, 105, 115, 115, 115, 260, //
+];
 final double _anchoTabla = _anchos.fold(0, (s, a) => s + a);
 
 class PlanillaAdminTab extends StatefulWidget {
   /// Muestra "Cerrar planilla".
   final bool puedeCerrar;
 
-  const PlanillaAdminTab({super.key, this.puedeCerrar = true});
+  /// Período con el que abre (desde el Inicio). Sin él, la quincena actual.
+  final String? desdeInicial;
+  final String? hastaInicial;
+
+  const PlanillaAdminTab({
+    super.key,
+    this.puedeCerrar = true,
+    this.desdeInicial,
+    this.hastaInicial,
+  });
 
   @override
   State<PlanillaAdminTab> createState() => _PlanillaAdminTabState();
@@ -57,7 +73,15 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
   List<({String id, String nombre})> _regiones = [];
   String? _regionId;
 
-  PlanillaAgrupada? _datos;
+  List<FilaPlanilla>? _todas; // lo que devolvió el servidor
+  PlanillaAgrupada? _datos; // lo que se ve (con puesto y búsqueda)
+  final _buscar = TextEditingController();
+  String? _puesto;
+  double _escala = 1;
+  // Un controlador por eje para la tabla (Scrollbar y scroll comparten el
+  // mismo). Se crean en initState y se liberan en dispose.
+  late final ScrollController _horizontal;
+  late final ScrollController _vertical;
   String? _desde; // período consultado
   String? _hasta;
   final _cerrados = <String>{};
@@ -71,9 +95,56 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
   @override
   void initState() {
     super.initState();
+    _horizontal = ScrollController();
+    _vertical = ScrollController();
+    final di = widget.desdeInicial, hi = widget.hastaInicial;
+    if (di != null && hi != null) {
+      final d = DateTime.parse(di);
+      final q1 = primeraQuincena(d.year, d.month);
+      final q2 = segundaQuincena(d.year, d.month);
+      _anio = d.year;
+      _mes = d.month;
+      if (di == q1.desde && hi == q1.hasta) {
+        _modo = _Modo.primera;
+      } else if (di == q2.desde && hi == q2.hasta) {
+        _modo = _Modo.segunda;
+      } else {
+        _modo = _Modo.rango;
+        _desdeRango = di;
+        _hastaRango = hi;
+      }
+    }
     _cargarRegiones();
     _cargar();
   }
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    _horizontal.dispose();
+    _vertical.dispose();
+    super.dispose();
+  }
+
+  /// Aplica puesto y búsqueda a lo que devolvió el servidor.
+  void _recalcular() {
+    final todas = _todas;
+    if (todas == null) {
+      _datos = null;
+      return;
+    }
+    final q = normalizarBusqueda(_buscar.text);
+    _datos = agruparPlanilla([
+      for (final f in todas)
+        if ((_puesto == null || f.puestoNombre == _puesto) &&
+            (q.isEmpty ||
+                normalizarBusqueda(f.nombre).contains(q) ||
+                normalizarBusqueda(f.codigoCarnet).contains(q)))
+          f,
+    ]);
+  }
+
+  bool get _filtrada => _puesto != null || _buscar.text.trim().isNotEmpty;
 
   ({String desde, String hasta}) get _rango => switch (_modo) {
     _Modo.primera => primeraQuincena(_anio, _mes),
@@ -89,6 +160,13 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
               orElse: () => (id: '', nombre: 'Región'),
             )
             .nombre;
+
+  /// Región y filtros, para el asunto y el PDF.
+  String get _regionTextoCompleto => [
+    _regionId == null ? 'Todas las regiones' : _regionTexto,
+    if (_puesto != null) 'Puesto: $_puesto',
+    if (_buscar.text.trim().isNotEmpty) 'Búsqueda: "${_buscar.text.trim()}"',
+  ].join(' · ');
 
   Future<void> _cargarRegiones() async {
     try {
@@ -119,7 +197,8 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
       if (!mounted) return;
       final agrupada = agruparPlanilla(filas);
       setState(() {
-        _datos = agrupada;
+        _todas = filas;
+        _recalcular();
         _desde = r.desde;
         _hasta = r.hasta;
         if (_regiones.isEmpty && _regionId == null) {
@@ -183,22 +262,16 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
     final region = _regionId == null
         ? 'todas'
         : _regionTexto.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
-    return 'planilla_${_desde}_a_${_hasta}_$region';
+    return 'planilla_${_desde}_a_${_hasta}_$region${_filtrada ? '_filtrada' : ''}';
   }
 
   Future<void> _compartir(List<int> bytes, String nombre, String mime) async {
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(
-            bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
-            mimeType: mime,
-            name: nombre,
-          ),
-        ],
-        fileNameOverrides: [nombre],
-        subject: 'Planilla ${textoPeriodo(_desde!, _hasta!)} · $_regionTexto',
-      ),
+    await exportarArchivo(
+      bytes: bytes,
+      nombre: nombre,
+      mime: mime,
+      asunto:
+          'Planilla ${textoPeriodo(_desde!, _hasta!)} · $_regionTextoCompleto',
     );
   }
 
@@ -208,19 +281,15 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
     setState(() => _ocupado = true);
     try {
       if (excel) {
-        await _compartir(
-          excelPlanilla(d),
-          '$_nombreBase.xlsx',
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        );
+        await _compartir(excelPlanilla(d), '$_nombreBase.xlsx', mimeExcel);
       } else {
         final bytes = await pdfPlanilla(
           desde: _desde!,
           hasta: _hasta!,
-          region: _regionTexto,
+          region: _regionTextoCompleto,
           p: d,
         );
-        await _compartir(bytes, '$_nombreBase.pdf', 'application/pdf');
+        await _compartir(bytes, '$_nombreBase.pdf', mimePdf);
       }
     } catch (e) {
       if (mounted) {
@@ -295,6 +364,157 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
     super.build(context);
     final tema = Theme.of(context);
     final listo = _datos != null && !_cargando && _error == null;
+    final puestos = {
+      for (final f in _todas ?? const <FilaPlanilla>[]) f.puestoNombre,
+    }.toList()..sort();
+    final barra = Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SegmentedButton<_Modo>(
+          segments: const [
+            ButtonSegment(value: _Modo.primera, label: Text('1.ª quincena')),
+            ButtonSegment(value: _Modo.segunda, label: Text('2.ª quincena')),
+            ButtonSegment(value: _Modo.rango, label: Text('Rango')),
+          ],
+          selected: {_modo},
+          onSelectionChanged: _cargando
+              ? null
+              : (s) {
+                  setState(() => _modo = s.first);
+                  _cargar();
+                },
+        ),
+        if (_modo == _Modo.rango)
+          OutlinedButton.icon(
+            onPressed: _cargando ? null : _elegirRango,
+            icon: const Icon(Icons.date_range),
+            label: Text(textoPeriodo(_desdeRango, _hastaRango)),
+          )
+        else
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Mes anterior',
+                onPressed: _cargando ? null : () => _moverMes(-1),
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Text(
+                '${_meses[_mes - 1]} $_anio · '
+                '${textoPeriodo(_rango.desde, _rango.hasta)}',
+                style: tema.textTheme.titleSmall,
+              ),
+              IconButton(
+                tooltip: 'Mes siguiente',
+                onPressed: _cargando || (_anio == _h.year && _mes == _h.month)
+                    ? null
+                    : () => _moverMes(1),
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+        SizedBox(
+          width: 220,
+          child: DropdownButtonFormField<String?>(
+            key: ValueKey('reg-${_regiones.length}'),
+            initialValue: _regionId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Región',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: [
+              const DropdownMenuItem(
+                value: null,
+                child: Text('Todas las regiones'),
+              ),
+              for (final r in _regiones)
+                DropdownMenuItem(value: r.id, child: Text(r.nombre)),
+            ],
+            onChanged: _cargando
+                ? null
+                : (v) {
+                    setState(() {
+                      _regionId = v;
+                      _puesto = null;
+                    });
+                    _cargar();
+                  },
+          ),
+        ),
+        SizedBox(
+          width: 220,
+          child: DropdownButtonFormField<String?>(
+            key: ValueKey('pue-${puestos.length}-$_puesto'),
+            initialValue: puestos.contains(_puesto) ? _puesto : null,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Puesto',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: [
+              const DropdownMenuItem(
+                value: null,
+                child: Text('Todos los puestos'),
+              ),
+              for (final p in puestos)
+                DropdownMenuItem(value: p, child: Text(p)),
+            ],
+            onChanged: (v) => setState(() {
+              _puesto = v;
+              _recalcular();
+            }),
+          ),
+        ),
+        SizedBox(
+          width: 240,
+          child: TextField(
+            controller: _buscar,
+            onChanged: (_) => setState(_recalcular),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Buscar guardia o carnet',
+              prefixIcon: const Icon(Icons.search),
+              border: const OutlineInputBorder(),
+              suffixIcon: _buscar.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpiar',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() {
+                        _buscar.clear();
+                        _recalcular();
+                      }),
+                    ),
+            ),
+          ),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: listo && !_ocupado ? () => _exportar(excel: true) : null,
+          icon: const Icon(Icons.table_view),
+          label: const Text('Exportar Excel'),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: listo && !_ocupado ? () => _exportar(excel: false) : null,
+          icon: const Icon(Icons.picture_as_pdf),
+          label: const Text('Exportar PDF'),
+        ),
+        if (widget.puedeCerrar)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: tema.colorScheme.error,
+            ),
+            onPressed: listo && !_ocupado ? _cerrarPlanilla : null,
+            icon: const Icon(Icons.lock_outline),
+            label: const Text('Cerrar planilla'),
+          ),
+      ],
+    );
+    final d = _datos;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -303,115 +523,96 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<_Modo>(
-                segments: const [
-                  ButtonSegment(
-                    value: _Modo.primera,
-                    label: Text('1.ª quincena'),
-                  ),
-                  ButtonSegment(
-                    value: _Modo.segunda,
-                    label: Text('2.ª quincena'),
-                  ),
-                  ButtonSegment(value: _Modo.rango, label: Text('Rango')),
-                ],
-                selected: {_modo},
-                onSelectionChanged: _cargando
-                    ? null
-                    : (s) {
-                        setState(() => _modo = s.first);
-                        _cargar();
-                      },
-              ),
-              if (_modo == _Modo.rango)
-                OutlinedButton.icon(
-                  onPressed: _cargando ? null : _elegirRango,
-                  icon: const Icon(Icons.date_range),
-                  label: Text(textoPeriodo(_desdeRango, _hastaRango)),
-                )
-              else
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Mes anterior',
-                      onPressed: _cargando ? null : () => _moverMes(-1),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${_meses[_mes - 1]} $_anio · '
-                        '${textoPeriodo(_rango.desde, _rango.hasta)}',
-                        textAlign: TextAlign.center,
-                        style: tema.textTheme.titleSmall,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Mes siguiente',
-                      onPressed:
-                          _cargando || (_anio == _h.year && _mes == _h.month)
-                          ? null
-                          : () => _moverMes(1),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
-              DropdownButtonFormField<String?>(
-                key: ValueKey('reg-${_regiones.length}'),
-                initialValue: _regionId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Región',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Todas')),
-                  for (final r in _regiones)
-                    DropdownMenuItem(value: r.id, child: Text(r.nombre)),
-                ],
-                onChanged: _cargando
-                    ? null
-                    : (v) {
-                        setState(() => _regionId = v);
-                        _cargar();
-                      },
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: listo && !_ocupado
-                        ? () => _exportar(excel: true)
-                        : null,
-                    icon: const Icon(Icons.table_view),
-                    label: const Text('Exportar Excel'),
-                  ),
-                  FilledButton.tonalIcon(
-                    onPressed: listo && !_ocupado
-                        ? () => _exportar(excel: false)
-                        : null,
-                    icon: const Icon(Icons.picture_as_pdf),
-                    label: const Text('Exportar PDF'),
-                  ),
-                  if (widget.puedeCerrar)
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: tema.colorScheme.error,
-                      ),
-                      onPressed: listo && !_ocupado ? _cerrarPlanilla : null,
-                      icon: const Icon(Icons.lock_outline),
-                      label: const Text('Cerrar planilla'),
-                    ),
-                ],
-              ),
+              barra,
+              const SizedBox(height: 8),
+              if (d != null && !d.vacia) _tarjetas(context, d.total),
               if (_cargando || _ocupado) const LinearProgressIndicator(),
               if (_error != null) CajaError(_error!, alReintentar: _cargar),
+              const SizedBox(height: 8),
             ],
           ),
         ),
         Expanded(child: _tabla(context)),
+      ],
+    );
+  }
+
+  Widget _tarjetas(BuildContext context, TotalesPlanillaDetalle t) {
+    final tema = Theme.of(context);
+    final est = context.estados;
+    Widget tarjeta(
+      String titulo,
+      String valor,
+      String detalle, {
+      bool fuerte = false,
+      bool alerta = false,
+    }) => Card(
+      margin: EdgeInsets.zero,
+      color: alerta
+          ? est.alertaFondo
+          : fuerte
+          ? tema.colorScheme.primaryContainer
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              titulo,
+              style: tema.textTheme.labelLarge?.copyWith(
+                color: alerta ? est.alertaTexto : null,
+              ),
+            ),
+            Text(
+              valor,
+              style: tema.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: alerta
+                    ? est.alertaTexto
+                    : fuerte
+                    ? tema.colorScheme.onPrimaryContainer
+                    : null,
+              ),
+            ),
+            Text(
+              detalle,
+              style: tema.textTheme.bodySmall?.copyWith(
+                color: alerta ? est.alertaTexto : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return CuadriculaTarjetas(
+      espacio: 8,
+      maxColumnas: 4,
+      children: [
+        tarjeta(
+          'Guardias',
+          '${t.guardias}',
+          t.bajas == 0 ? 'Ninguna baja' : '${t.bajas} de baja',
+        ),
+        tarjeta(
+          'Días a pagar',
+          '${t.diasAPagar}',
+          '${t.diasDescuento} de descuento · ${t.diasJustificados} justificados',
+        ),
+        tarjeta(
+          'Bruto',
+          formatoLempiras(t.bruto),
+          'Descuento ${formatoLempiras(t.descuento)}',
+          alerta: t.sinSalario > 0,
+        ),
+        tarjeta(
+          'Neto a pagar',
+          formatoLempiras(t.neto),
+          t.sinSalario > 0
+              ? '${t.sinSalario} sin salario fijado'
+              : 'Todos con salario',
+          fuerte: true,
+        ),
       ],
     );
   }
@@ -425,22 +626,47 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
       return const Center(child: Text('No hay guardias en este período.'));
     }
     final items = _items(d);
-    return Scrollbar(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width: _anchoTabla,
-          child: Column(
-            children: [
-              _encabezado(context),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  itemCount: items.length,
-                  itemBuilder: (context, i) => items[i](context),
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Si sobra espacio, las columnas se ensanchan; si no, scroll.
+        _escala = c.maxWidth.isFinite && c.maxWidth > _anchoTabla
+            ? c.maxWidth / _anchoTabla
+            : 1;
+        return _tablaDesplazable(context, items);
+      },
+    );
+  }
+
+  Widget _tablaDesplazable(
+    BuildContext context,
+    List<Widget Function(BuildContext)> items,
+  ) {
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: Scrollbar(
+        controller: _horizontal,
+        notificationPredicate: (n) => n.depth == 0,
+        child: SingleChildScrollView(
+          controller: _horizontal,
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: _anchoTabla * _escala,
+            child: Column(
+              children: [
+                _encabezado(context),
+                Expanded(
+                  child: Scrollbar(
+                    controller: _vertical,
+                    child: ListView.builder(
+                      controller: _vertical,
+                      padding: const EdgeInsets.only(bottom: 24),
+                      itemCount: items.length,
+                      itemBuilder: (context, i) => items[i](context),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -476,7 +702,7 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
   ];
 
   Widget _celda(Widget hijo, int col, {bool derecha = false}) => Container(
-    width: _anchos[col],
+    width: _anchos[col] * _escala,
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
     alignment: derecha ? Alignment.centerRight : Alignment.centerLeft,
     child: hijo,
@@ -499,7 +725,7 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
                 ),
               ),
               i,
-              derecha: i >= 3,
+              derecha: i >= 3 && i <= 10,
             ),
         ],
       ),
@@ -598,6 +824,15 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
             ),
             10,
             derecha: true,
+          ),
+          _celda(
+            Text(
+              f.observaciones,
+              style: const TextStyle(fontSize: 12),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            11,
           ),
         ],
       ),
@@ -698,6 +933,7 @@ class _PlanillaAdminTabState extends State<PlanillaAdminTab>
             10,
             derecha: true,
           ),
+          _celda(const SizedBox.shrink(), 11),
         ],
       ),
     );

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../../core/tema.dart';
 import '../reportes/reportes_jefes_tab.dart' show ReportesDelDiaPage;
 import '../reportes_ausencia/reportes_ausencia_page.dart';
@@ -158,10 +159,16 @@ class _AlertasTabState extends State<AlertasTab>
             ),
           if (pendientes.isNotEmpty)
             _titulo(context, 'Pendientes (${pendientes.length})'),
-          for (final a in pendientes) _tarjeta(context, a),
+          CuadriculaTarjetas(
+            espacio: 8,
+            children: [for (final a in pendientes) _tarjeta(context, a)],
+          ),
           if (atendidas.isNotEmpty)
             _titulo(context, 'Atendidas hoy (${atendidas.length})'),
-          for (final a in atendidas) _tarjeta(context, a),
+          CuadriculaTarjetas(
+            espacio: 8,
+            children: [for (final a in atendidas) _tarjeta(context, a)],
+          ),
         ],
       ),
     );

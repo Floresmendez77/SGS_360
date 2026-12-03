@@ -413,6 +413,7 @@ void main() {
         12000.0,
         800.0,
         11200.0,
+        '',
       ]);
       expect(filas.last.celdas[1], 'Total Norte');
       expect(filas.last.celdas[6], 43);

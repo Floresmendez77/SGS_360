@@ -2,17 +2,23 @@
 // Panel de RRHH: pestañas Tardanzas, Faltistas, Asistencias, Salarios,
 // Planilla, Guardias y Supervisores. En la barra: Reportes por verificar
 // (con contador de pendientes), Faltas del período y el menú con Ausencias
-// (registrar y anular) y Bajas (reactivar y revisar).
+// (registrar y anular), Bajas (reactivar y revisar) y Tipos de documento.
+// Pestaña Expedientes (Paso 16): documentos pendientes y expedientes.
+// En escritorio (más de 1100 px) todo va en el menú lateral (Paso 17).
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../ausencias/ausencias_page.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
 import '../bajas/bajas_page.dart';
 import '../dotacion/faltistas_tab.dart';
+import '../expedientes/expedientes_tab.dart';
+import '../expedientes/tipos_documento_page.dart';
 import '../faltas/faltas_periodo_page.dart';
 import '../guardias/guardias_tab.dart';
+import '../panel/panel_escritorio.dart';
 import '../reportes_ausencia/reportes_ausencia_page.dart';
 import '../reportes_ausencia/reportes_ausencia_service.dart';
 import '../supervisores/puntualidad_tab.dart';
@@ -70,10 +76,99 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
     super.dispose();
   }
 
+  Widget _escritorio() => PanelEscritorio(
+    perfil: widget.perfil,
+    seccion: 'RRHH',
+    secciones: [
+      SeccionPanel(
+        grupo: 'Asistencia',
+        titulo: 'Tardanzas',
+        icono: Icons.timer_outlined,
+        insignia: _pendientes,
+        constructor: (_) => TardanzasTab(pendientes: _pendientes),
+      ),
+      SeccionPanel(
+        titulo: 'Faltistas',
+        icono: Icons.person_off_outlined,
+        constructor: (_) => const FaltistasTab(),
+      ),
+      SeccionPanel(
+        titulo: 'Asistencias',
+        icono: Icons.fact_check_outlined,
+        constructor: (_) => const AsistenciasTab(),
+      ),
+      SeccionPanel(
+        titulo: 'Faltas del período',
+        icono: Icons.event_busy,
+        traeBarra: true,
+        constructor: (_) => const FaltasPeriodoPage(),
+      ),
+      SeccionPanel(
+        grupo: 'Pagos',
+        titulo: 'Salarios',
+        icono: Icons.payments_outlined,
+        constructor: (_) => const SalariosTab(),
+      ),
+      SeccionPanel(
+        titulo: 'Planilla',
+        icono: Icons.request_quote_outlined,
+        constructor: (_) => const PlanillaTab(),
+      ),
+      SeccionPanel(
+        grupo: 'Personal',
+        titulo: 'Guardias',
+        icono: Icons.badge_outlined,
+        constructor: (_) => GuardiasTab(rol: widget.perfil.rol),
+      ),
+      SeccionPanel(
+        titulo: 'Supervisores',
+        icono: Icons.supervisor_account_outlined,
+        constructor: (_) => const PuntualidadTab(),
+      ),
+      SeccionPanel(
+        titulo: 'Expedientes',
+        icono: Icons.folder_shared_outlined,
+        constructor: (_) => const ExpedientesTab(),
+      ),
+      SeccionPanel(
+        titulo: 'Tipos de documento',
+        icono: Icons.folder_copy_outlined,
+        traeBarra: true,
+        constructor: (_) => const TiposDocumentoPage(),
+      ),
+      SeccionPanel(
+        grupo: 'Ausencias y bajas',
+        titulo: 'Reportes por verificar',
+        icono: Icons.medical_information_outlined,
+        insignia: _reportesPendientes,
+        traeBarra: true,
+        constructor: (_) => ReportesAusenciaPage(
+          titulo: 'Reportes por verificar',
+          puedeVerificar: true,
+          estadoInicial: 'pendiente',
+          alContarPendientes: (n) => _reportesPendientes.value = n,
+        ),
+      ),
+      SeccionPanel(
+        titulo: 'Ausencias',
+        icono: Icons.event_available,
+        traeBarra: true,
+        constructor: (_) => const AusenciasPage(puedeEditar: true),
+      ),
+      SeccionPanel(
+        titulo: 'Bajas',
+        icono: Icons.person_remove,
+        traeBarra: true,
+        constructor: (_) => BajasPage(rol: widget.perfil.rol),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (context.esEscritorio) return _escritorio();
     return DefaultTabController(
-      length: 7,
+      length: 8,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'RRHH', perfil: widget.perfil),
@@ -117,6 +212,13 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
                     title: Text('Bajas'),
                   ),
                 ),
+                const PopupMenuItem(
+                  value: TiposDocumentoPage(),
+                  child: ListTile(
+                    leading: Icon(Icons.folder_copy_outlined),
+                    title: Text('Tipos de documento'),
+                  ),
+                ),
               ],
             ),
             const BotonSalir(),
@@ -142,6 +244,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
               const Tab(text: 'Planilla'),
               const Tab(text: 'Guardias'),
               const Tab(text: 'Supervisores'),
+              const Tab(text: 'Expedientes'),
             ],
           ),
         ),
@@ -154,6 +257,7 @@ class _PanelRrhhPageState extends State<PanelRrhhPage> {
             const PlanillaTab(),
             GuardiasTab(rol: widget.perfil.rol),
             const PuntualidadTab(),
+            const ExpedientesTab(),
           ],
         ),
       ),

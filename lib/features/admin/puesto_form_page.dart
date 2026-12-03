@@ -9,7 +9,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
+import '../../core/plataforma.dart';
 import '../../core/tema.dart';
 import '../../core/ubicacion.dart';
 import '../dotacion/dotacion_service.dart';
@@ -185,145 +187,152 @@ class _PuestoFormPageState extends State<PuestoFormPage> {
     ];
     return Scaffold(
       appBar: AppBar(title: Text(_nuevo ? 'Nuevo puesto' : 'Editar puesto')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            controller: _nombre,
-            enabled: !_enviando,
-            maxLength: maxNombrePuesto,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: 'Nombre del puesto',
-              errorText: _errores['nombre'],
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (_cargando) const LinearProgressIndicator(),
-          if (_errorCarga != null)
-            CajaError(_errorCarga!, alReintentar: _cargarRegiones),
-          DropdownButtonFormField<String>(
-            key: ValueKey('regiones-${_regiones.length}'),
-            initialValue: _regiones.any((r) => r.regionId == _regionId)
-                ? _regionId
-                : null,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Región',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final r in _regiones)
-                DropdownMenuItem(
-                  value: r.regionId,
-                  child: Text(r.activa ? r.nombre : '${r.nombre} (inactiva)'),
-                ),
-            ],
-            onChanged: _enviando ? null : (v) => setState(() => _regionId = v),
-          ),
-          const SizedBox(height: 16),
-          Text('Ubicación', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            onPressed: _enviando || _ubicando ? null : _usarUbicacion,
-            icon: _ubicando
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.my_location),
-            label: const Text('Usar mi ubicación actual'),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _lat,
-                  enabled: !_enviando,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    signed: true,
-                    decimal: true,
-                  ),
-                  inputFormatters: coordenada,
-                  decoration: InputDecoration(
-                    labelText: 'Latitud',
-                    errorText: _errores['lat'],
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
+      body: AnchoFormulario(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextField(
+              controller: _nombre,
+              enabled: !_enviando,
+              maxLength: maxNombrePuesto,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: 'Nombre del puesto',
+                errorText: _errores['nombre'],
+                border: const OutlineInputBorder(),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: _lng,
-                  enabled: !_enviando,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    signed: true,
-                    decimal: true,
+            ),
+            const SizedBox(height: 4),
+            if (_cargando) const LinearProgressIndicator(),
+            if (_errorCarga != null)
+              CajaError(_errorCarga!, alReintentar: _cargarRegiones),
+            DropdownButtonFormField<String>(
+              key: ValueKey('regiones-${_regiones.length}'),
+              initialValue: _regiones.any((r) => r.regionId == _regionId)
+                  ? _regionId
+                  : null,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Región',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final r in _regiones)
+                  DropdownMenuItem(
+                    value: r.regionId,
+                    child: Text(r.activa ? r.nombre : '${r.nombre} (inactiva)'),
                   ),
-                  inputFormatters: coordenada,
-                  decoration: InputDecoration(
-                    labelText: 'Longitud',
-                    errorText: _errores['lng'],
-                    border: const OutlineInputBorder(),
+              ],
+              onChanged: _enviando
+                  ? null
+                  : (v) => setState(() => _regionId = v),
+            ),
+            const SizedBox(height: 16),
+            Text('Ubicación', style: tema.textTheme.titleSmall),
+            const SizedBox(height: 6),
+            // En la web no se usa el GPS del computador: latitud/longitud a
+            // mano o tocando el mapa.
+            if (hayGps)
+              OutlinedButton.icon(
+                onPressed: _enviando || _ubicando ? null : _usarUbicacion,
+                icon: _ubicando
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location),
+                label: const Text('Usar mi ubicación actual'),
+              ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _lat,
+                    enabled: !_enviando,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      signed: true,
+                      decimal: true,
+                    ),
+                    inputFormatters: coordenada,
+                    decoration: InputDecoration(
+                      labelText: 'Latitud',
+                      errorText: _errores['lat'],
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _lng,
+                    enabled: !_enviando,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      signed: true,
+                      decimal: true,
+                    ),
+                    inputFormatters: coordenada,
+                    decoration: InputDecoration(
+                      labelText: 'Longitud',
+                      errorText: _errores['lng'],
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _miniMapa(context),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _radio,
+              enabled: !_enviando,
+              keyboardType: TextInputType.number,
+              inputFormatters: numeros,
+              decoration: InputDecoration(
+                labelText: 'Radio en metros ($minRadio a $maxRadio)',
+                helperText:
+                    'El supervisor debe estar dentro del radio para marcar '
+                    'llegada.',
+                helperMaxLines: 2,
+                errorText: _errores['radio'],
+                border: const OutlineInputBorder(),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _miniMapa(context),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _radio,
-            enabled: !_enviando,
-            keyboardType: TextInputType.number,
-            inputFormatters: numeros,
-            decoration: InputDecoration(
-              labelText: 'Radio en metros ($minRadio a $maxRadio)',
-              helperText:
-                  'El supervisor debe estar dentro del radio para marcar '
-                  'llegada.',
-              helperMaxLines: 2,
-              errorText: _errores['radio'],
-              border: const OutlineInputBorder(),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _tiempo,
-            enabled: !_enviando,
-            keyboardType: TextInputType.number,
-            inputFormatters: numeros,
-            decoration: InputDecoration(
-              labelText:
-                  'Tiempo mínimo de visita en minutos '
-                  '($minTiempoMinimo a $maxTiempoMinimo)',
-              errorText: _errores['tiempo'],
-              border: const OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _tiempo,
+              enabled: !_enviando,
+              keyboardType: TextInputType.number,
+              inputFormatters: numeros,
+              decoration: InputDecoration(
+                labelText:
+                    'Tiempo mínimo de visita en minutos '
+                    '($minTiempoMinimo a $maxTiempoMinimo)',
+                errorText: _errores['tiempo'],
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _dotacion,
-            enabled: !_enviando,
-            keyboardType: TextInputType.number,
-            inputFormatters: numeros,
-            decoration: InputDecoration(
-              labelText:
-                  'Dotación requerida ($minDotacionPuesto a '
-                  '$maxDotacionPuesto)',
-              errorText: _errores['dotacion'],
-              border: const OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _dotacion,
+              enabled: !_enviando,
+              keyboardType: TextInputType.number,
+              inputFormatters: numeros,
+              decoration: InputDecoration(
+                labelText:
+                    'Dotación requerida ($minDotacionPuesto a '
+                    '$maxDotacionPuesto)',
+                errorText: _errores['dotacion'],
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          if (_errorEnvio != null) CajaError(_errorEnvio!),
-        ],
+            const SizedBox(height: 12),
+            if (_errorEnvio != null) CajaError(_errorEnvio!),
+          ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

@@ -10,11 +10,14 @@
 //   personas (o los puestos si no hay personas).
 // Si los mosaicos no bajan (sin internet o emulador), el mapa sigue
 // mostrando círculos y marcadores sobre fondo gris.
+// En escritorio (Paso 17): mapa a pantalla completa y, a la derecha, un
+// panel con el detalle o la lista de personas y puestos.
 import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../../core/tema.dart';
 import '../reportes/reportes_widgets.dart' show SelectorFecha;
 import 'mapa_service.dart';
@@ -121,9 +124,78 @@ class _MapaPageState extends State<MapaPage> {
     });
   }
 
+  void _seleccionar({UbicacionPersona? persona, PuestoMapa? puesto}) {
+    setState(() {
+      _persona = persona;
+      _puesto = puesto;
+    });
+    final punto = persona?.punto ?? puesto?.punto;
+    if (punto != null && _mapaListo) _mapa.move(punto, 15);
+  }
+
+  /// Panel lateral de escritorio: detalle o lista de personas y puestos.
+  Widget _panelLateral(BuildContext context) {
+    final tema = Theme.of(context);
+    final est = context.estados;
+    return Material(
+      color: tema.colorScheme.surfaceContainerLow,
+      child: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          if (_persona != null || _puesto != null) ...[
+            _tarjeta(context),
+            const SizedBox(height: 12),
+          ],
+          Text(
+            'Personas (${_personas.length})',
+            style: tema.textTheme.titleMedium,
+          ),
+          if (_personas.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(8),
+              child: Text('Sin escaneos en esta fecha.'),
+            ),
+          for (final u in _personas)
+            ListTile(
+              dense: true,
+              selected: _persona?.usuarioId == u.usuarioId,
+              leading: Icon(u.esJefe ? Icons.shield : Icons.directions_walk),
+              title: Text(u.nombre),
+              subtitle: Text(
+                '${u.puestoNombre ?? 'sin puesto'}'
+                '${u.momento == null ? '' : ' · ${momentoHonduras(u.momento!)}'}',
+              ),
+              onTap: u.punto == null ? null : () => _seleccionar(persona: u),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'Puestos (${_puestos.length})',
+            style: tema.textTheme.titleMedium,
+          ),
+          for (final p in _puestos)
+            ListTile(
+              dense: true,
+              selected: _puesto?.puestoId == p.puestoId,
+              leading: Icon(
+                p.sinVisita ? Icons.location_off : Icons.location_on,
+                color: p.sinVisita ? est.alerta : est.ok,
+              ),
+              title: Text(p.nombre),
+              subtitle: Text(
+                p.sinVisita ? 'Sin visita' : '${p.visitas} visita(s)',
+              ),
+              onTap: p.punto == null ? null : () => _seleccionar(puesto: p),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final est = context.estados;
+    final escritorio = context.esEscritorio;
+    final mapa = _mapaConControles(context, est, escritorio);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mapa'),
@@ -135,117 +207,134 @@ class _MapaPageState extends State<MapaPage> {
           ),
         ],
       ),
-      body: Stack(
-        children: [
-          FlutterMap(
-            mapController: _mapa,
-            options: MapOptions(
-              initialCenter: centroHonduras,
-              initialZoom: 7,
-              backgroundColor: const Color(0xFFD6D9DE),
-              onMapReady: () {
-                _mapaListo = true;
-                _encuadrar();
-              },
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.sgs.sgs_controlador_360',
-                maxZoom: 19,
-                errorTileCallback: _alFallarMosaico,
-              ),
-              GestureDetector(
-                onTap: _tocarCirculo,
-                child: CircleLayer<String>(
-                  hitNotifier: _toqueCirculo,
-                  circles: [
-                    for (final p in _puestos)
-                      if (p.punto != null) _circulo(p, est),
-                  ],
-                ),
-              ),
-              MarkerLayer(
-                markers: [
-                  for (final u in _personas)
-                    if (u.punto != null) _marcador(context, u),
-                ],
-              ),
-              // Atribución obligatoria de OpenStreetMap, siempre visible.
-              // (Reemplazo actual de RichAttributionWidget, obsoleto en
-              // flutter_map 8.)
-              SimpleAttributionLayer.singleLink(
-                text: '© OpenStreetMap contributors',
-              ),
-            ],
-          ),
-          // Controles y avisos arriba.
-          Positioned(
-            left: 8,
-            right: 8,
-            top: 8,
-            child: Column(
+      body: escritorio
+          ? Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Material(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      child: SelectorFecha(
-                        fecha: _fecha,
-                        hoy: _hoy,
-                        habilitado: !_cargando,
-                        alCambiar: (f) {
-                          setState(() => _fecha = f);
-                          _cargar();
-                        },
-                      ),
-                    ),
-                    const Spacer(),
-                    _Leyenda(est: est),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const _Aviso(
-                  icono: Icons.info_outline,
-                  texto:
-                      'Se muestra el último escaneo de cada persona; no hay '
-                      'seguimiento continuo.',
-                ),
-                if (_cargando) const LinearProgressIndicator(),
-                if (_error != null)
-                  _Aviso(
-                    icono: Icons.error_outline,
-                    texto: _error!,
-                    error: true,
-                    accion: TextButton(
-                      onPressed: _cargar,
-                      child: const Text('Reintentar'),
-                    ),
-                  ),
-                if (_sinMosaicos)
-                  const _Aviso(
-                    icono: Icons.cloud_off,
-                    texto:
-                        'No se pudo cargar el fondo del mapa. Se muestran '
-                        'solo los puestos y las personas.',
-                  ),
-                if (!_cargando &&
-                    _error == null &&
-                    _personas.isEmpty &&
-                    _puestos.isEmpty)
-                  const _Aviso(
-                    icono: Icons.location_off,
-                    texto: 'No hay puestos ni escaneos para esa fecha.',
-                  ),
+                Expanded(child: mapa),
+                const VerticalDivider(width: 1),
+                SizedBox(width: 360, child: _panelLateral(context)),
+              ],
+            )
+          : mapa,
+    );
+  }
+
+  Widget _mapaConControles(
+    BuildContext context,
+    ColoresEstado est,
+    bool escritorio,
+  ) {
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: _mapa,
+          options: MapOptions(
+            initialCenter: centroHonduras,
+            initialZoom: 7,
+            backgroundColor: const Color(0xFFD6D9DE),
+            onMapReady: () {
+              _mapaListo = true;
+              _encuadrar();
+            },
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.sgs.sgs_controlador_360',
+              maxZoom: 19,
+              errorTileCallback: _alFallarMosaico,
+            ),
+            GestureDetector(
+              onTap: _tocarCirculo,
+              child: CircleLayer<String>(
+                hitNotifier: _toqueCirculo,
+                circles: [
+                  for (final p in _puestos)
+                    if (p.punto != null) _circulo(p, est),
+                ],
+              ),
+            ),
+            MarkerLayer(
+              markers: [
+                for (final u in _personas)
+                  if (u.punto != null) _marcador(context, u),
               ],
             ),
+            // Atribución obligatoria de OpenStreetMap, siempre visible.
+            // (Reemplazo actual de RichAttributionWidget, obsoleto en
+            // flutter_map 8.)
+            SimpleAttributionLayer.singleLink(
+              text: '© OpenStreetMap contributors',
+            ),
+          ],
+        ),
+        // Controles y avisos arriba.
+        Positioned(
+          left: 8,
+          right: 8,
+          top: 8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Material(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    child: SelectorFecha(
+                      fecha: _fecha,
+                      hoy: _hoy,
+                      habilitado: !_cargando,
+                      alCambiar: (f) {
+                        setState(() => _fecha = f);
+                        _cargar();
+                      },
+                    ),
+                  ),
+                  const Spacer(),
+                  _Leyenda(est: est),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const _Aviso(
+                icono: Icons.info_outline,
+                texto:
+                    'Se muestra el último escaneo de cada persona; no hay '
+                    'seguimiento continuo.',
+              ),
+              if (_cargando) const LinearProgressIndicator(),
+              if (_error != null)
+                _Aviso(
+                  icono: Icons.error_outline,
+                  texto: _error!,
+                  error: true,
+                  accion: TextButton(
+                    onPressed: _cargar,
+                    child: const Text('Reintentar'),
+                  ),
+                ),
+              if (_sinMosaicos)
+                const _Aviso(
+                  icono: Icons.cloud_off,
+                  texto:
+                      'No se pudo cargar el fondo del mapa. Se muestran '
+                      'solo los puestos y las personas.',
+                ),
+              if (!_cargando &&
+                  _error == null &&
+                  _personas.isEmpty &&
+                  _puestos.isEmpty)
+                const _Aviso(
+                  icono: Icons.location_off,
+                  texto: 'No hay puestos ni escaneos para esa fecha.',
+                ),
+            ],
           ),
-          if (_persona != null || _puesto != null)
-            Positioned(left: 8, right: 8, bottom: 36, child: _tarjeta(context)),
-        ],
-      ),
+        ),
+        if (!escritorio && (_persona != null || _puesto != null))
+          Positioned(left: 8, right: 8, bottom: 36, child: _tarjeta(context)),
+      ],
     );
   }
 
@@ -276,6 +365,7 @@ class _MapaPageState extends State<MapaPage> {
           _persona = u;
           _puesto = null;
         }),
+        behavior: HitTestBehavior.opaque,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -305,7 +395,7 @@ class _MapaPageState extends State<MapaPage> {
             ),
           ],
         ),
-      ),
+      ).conCursorDeMano(),
     );
   }
 

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../monitoreo/comunes.dart';
 import 'programar_ronda_page.dart';
 import 'puntos_control_page.dart';
@@ -136,13 +137,20 @@ class _RondasTabState extends State<RondasTab>
                 textAlign: TextAlign.center,
               ),
             ),
-          for (final r in _lista)
-            FilaRonda(
-              ronda: r,
-              alTocar: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => RondaDetallePage(ronda: r)),
-              ),
-            ),
+          CuadriculaTarjetas(
+            espacio: 8,
+            children: [
+              for (final r in _lista)
+                FilaRonda(
+                  ronda: r,
+                  alTocar: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => RondaDetallePage(ronda: r),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../../core/tema.dart';
 import 'dotacion_service.dart';
 
@@ -74,10 +75,16 @@ class ListaFaltistas extends StatelessWidget {
       children: [
         _titulo(context, 'No asistió', g.noAsistio.length),
         if (g.noAsistio.isEmpty) _vacio('Nadie con falta confirmada.'),
-        for (final f in g.noAsistio) _tarjeta(context, f),
+        CuadriculaTarjetas(
+          espacio: 8,
+          children: [for (final f in g.noAsistio) _tarjeta(context, f)],
+        ),
         _titulo(context, 'Sin verificar', g.sinVerificar.length),
         if (g.sinVerificar.isEmpty) _vacio('Nadie pendiente de revisar.'),
-        for (final f in g.sinVerificar) _tarjeta(context, f),
+        CuadriculaTarjetas(
+          espacio: 8,
+          children: [for (final f in g.sinVerificar) _tarjeta(context, f)],
+        ),
       ],
     );
   }

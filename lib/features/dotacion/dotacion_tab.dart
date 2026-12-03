@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
 import '../../core/tema.dart';
 import '../monitoreo/comunes.dart';
 import 'dotacion_service.dart';
@@ -117,7 +118,10 @@ class _DotacionTabState extends State<DotacionTab>
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-          for (final p in _puestos) _tarjeta(context, p),
+          CuadriculaTarjetas(
+            espacio: 8,
+            children: [for (final p in _puestos) _tarjeta(context, p)],
+          ),
         ],
       ),
     );

@@ -269,6 +269,23 @@ class RrhhService {
     return r;
   }
 
+  /// Asistencias de un guardia en el período (ficha del guardia, Paso 17b).
+  Future<ConAvisos<List<AsistenciaRrhh>>> asistenciasDeGuardia({
+    required String guardiaId,
+    required String desde,
+    required String hasta,
+  }) async {
+    final filas = await supabase
+        .from('asistencias')
+        .select(_columnas)
+        .eq('guardia_id', guardiaId)
+        .gte('fecha', desde)
+        .lte('fecha', hasta)
+        .order('fecha', ascending: false)
+        .limit(limiteFilas);
+    return _armar(filas);
+  }
+
   Future<AsistenciaRrhh> asistencia(String id) async {
     final fila = await supabase
         .from('asistencias')

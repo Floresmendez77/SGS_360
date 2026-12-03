@@ -6,10 +6,16 @@
 // - "Reactivar" solo para rrhh y jefe_operaciones, en bajas no reactivadas.
 // - "Revisar bajas" (revisar_bajas_automaticas) para rrhh, administracion,
 //   jefe_operaciones y monitoreo.
+// - "Exportar Excel" (en web se descarga). En pantalla grande, resumen en
+//   tarjetas y tabla con orden, búsqueda y filtros (Paso 17).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
+import '../../core/excel_simple.dart';
+import '../../core/exportar.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
+import '../../core/tabla.dart';
 import '../../core/tema.dart';
 import '../faltas/faltas_service.dart' show textoPeriodo;
 import '../monitoreo/comunes.dart';
@@ -237,8 +243,210 @@ class _BajasPageState extends State<BajasPage> {
     );
   }
 
+  Future<void> _exportar(List<Baja> l) async {
+    final r = _rango;
+    final nombre = 'bajas_${r.desde}_a_${r.hasta}.xlsx';
+    try {
+      await exportarArchivo(
+        bytes: excelSimple(
+          hoja: 'Bajas',
+          encabezados: encabezadosExcelBajas,
+          filas: filasExcelBajas(l),
+        ),
+        nombre: nombre,
+        mime: mimeExcel,
+        asunto: 'Bajas ${textoPeriodo(r.desde, r.hasta)}',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo exportar: ${mensajeDeError(e)}')),
+        );
+      }
+    }
+  }
+
+  Widget _chipsPeriodo() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final p in _Periodo.values)
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: ChoiceChip(
+              label: Text(switch (p) {
+                _Periodo.mes => 'Este mes',
+                _Periodo.ultimos30 => 'Últimos 30 días',
+                _Periodo.mesAnterior => 'Mes anterior',
+                _Periodo.rango => 'Rango',
+              }),
+              selected: _periodo == p,
+              onSelected: _cargando
+                  ? null
+                  : (_) {
+                      if (p == _Periodo.rango) {
+                        _elegirRango();
+                      } else {
+                        setState(() => _periodo = p);
+                        _cargar();
+                      }
+                    },
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _botonRevisar() => OutlinedButton.icon(
+    onPressed: _revisando || _cargando ? null : _revisar,
+    icon: _revisando
+        ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.manage_search),
+    label: const Text('Revisar bajas'),
+  );
+
+  /// Pantalla grande: resumen en tarjetas y tabla.
+  Widget _vistaTabla(BuildContext context) {
+    final r = _rango;
+    final total = totalResumenBajas(_resumen);
+    return VistaTabla(
+      arriba: [
+        Row(
+          children: [
+            Expanded(child: _chipsPeriodo()),
+            Text(
+              'Período: ${textoPeriodo(r.desde, r.hasta)}',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            IconButton(
+              tooltip: 'Reglas de baja',
+              icon: const Icon(Icons.info_outline),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  content: const SizedBox(
+                    width: 560,
+                    child: SingleChildScrollView(child: ReglasBajaCard()),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cerrar'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (_cargando) const LinearProgressIndicator(),
+        if (_error != null) CajaError(_error!, alReintentar: _cargar),
+        if (_resumen.isNotEmpty)
+          CuadriculaTarjetas(
+            espacio: 8,
+            children: [
+              _TarjetaResumen(
+                titulo: 'Todas las regiones',
+                r: total,
+                destacada: true,
+              ),
+              for (final x in _resumen)
+                _TarjetaResumen(titulo: x.regionNombre, r: x),
+            ],
+          ),
+        const SizedBox(height: 8),
+      ],
+      tabla: TablaDatos<Baja>(
+        filas: filtrarBajas(_bajas),
+        textoBuscar: 'Buscar guardia, puesto o motivo',
+        vacio: 'No hay bajas en este período.',
+        alTocar: _detalle,
+        acciones: [
+          if (_revisa) _botonRevisar(),
+          FilledButton.tonalIcon(
+            onPressed: _bajas.isEmpty
+                ? null
+                : () => _exportar(filtrarBajas(_bajas)),
+            icon: const Icon(Icons.download),
+            label: const Text('Exportar Excel'),
+          ),
+        ],
+        columnas: [
+          ColumnaTabla(
+            titulo: 'Fecha',
+            texto: (b) => fechaCorta(b.fecha),
+            valor: (b) => b.fecha,
+          ),
+          ColumnaTabla(
+            titulo: 'Guardia',
+            ancho: 200,
+            flex: 4,
+            texto: (b) => b.nombre,
+          ),
+          ColumnaTabla(titulo: 'Carnet', texto: (b) => b.codigoCarnet),
+          ColumnaTabla(
+            titulo: 'Puesto',
+            ancho: 160,
+            flex: 3,
+            filtrable: true,
+            texto: (b) => b.puestoNombre,
+          ),
+          ColumnaTabla(
+            titulo: 'Región',
+            ancho: 140,
+            filtrable: true,
+            texto: (b) => b.regionNombre,
+          ),
+          ColumnaTabla(
+            titulo: 'Tipo',
+            ancho: 170,
+            filtrable: true,
+            texto: (b) => nombreTipoBaja(b.tipo),
+            celda: (_, b) => _ChipTipoBaja(b.tipo),
+          ),
+          ColumnaTabla(
+            titulo: 'Motivo',
+            ancho: 180,
+            flex: 3,
+            texto: (b) => b.motivoCorto,
+          ),
+          ColumnaTabla(
+            titulo: 'Reactivada',
+            filtrable: true,
+            texto: (b) => b.reactivada ? 'Sí' : 'No',
+            celda: (ctx, b) => b.reactivada
+                ? EtiquetaTabla(
+                    'Sí',
+                    fondo: ctx.estados.okFondo,
+                    color: ctx.estados.okTexto,
+                  )
+                : _reactiva
+                ? TextButton(
+                    onPressed: () => _reactivar(b),
+                    child: const Text('Reactivar'),
+                  )
+                : const Text('No'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (context.usaTablas) {
+      final vista = _vistaTabla(context);
+      if (widget.embebida) return vista;
+      return Scaffold(
+        appBar: AppBar(title: const Text('Bajas')),
+        body: vista,
+      );
+    }
     final tema = Theme.of(context);
     final r = _rango;
     final visibles = filtrarBajas(_bajas, tipo: _tipo);
@@ -248,36 +456,7 @@ class _BajasPageState extends State<BajasPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final p in _Periodo.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(switch (p) {
-                        _Periodo.mes => 'Este mes',
-                        _Periodo.ultimos30 => 'Últimos 30 días',
-                        _Periodo.mesAnterior => 'Mes anterior',
-                        _Periodo.rango => 'Rango',
-                      }),
-                      selected: _periodo == p,
-                      onSelected: _cargando
-                          ? null
-                          : (_) {
-                              if (p == _Periodo.rango) {
-                                _elegirRango();
-                              } else {
-                                setState(() => _periodo = p);
-                                _cargar();
-                              }
-                            },
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          _chipsPeriodo(),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Text(
@@ -285,18 +464,18 @@ class _BajasPageState extends State<BajasPage> {
               style: tema.textTheme.titleSmall,
             ),
           ),
-          if (_revisa)
-            OutlinedButton.icon(
-              onPressed: _revisando || _cargando ? null : _revisar,
-              icon: _revisando
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.manage_search),
-              label: const Text('Revisar bajas'),
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (_revisa) _botonRevisar(),
+              OutlinedButton.icon(
+                onPressed: visibles.isEmpty ? null : () => _exportar(visibles),
+                icon: const Icon(Icons.download),
+                label: const Text('Exportar Excel'),
+              ),
+            ],
+          ),
           const ReglasBajaCard(),
           if (_cargando) const LinearProgressIndicator(),
           if (_error != null) CajaError(_error!, alReintentar: _cargar),

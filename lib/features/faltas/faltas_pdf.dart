@@ -9,12 +9,10 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/fecha_honduras.dart';
+import '../../core/pdf_tabla.dart';
 import 'faltas_service.dart';
 
-/// Reemplaza lo que Helvetica no puede dibujar (fuera de Latin-1).
-String soloLatin1(String s) => String.fromCharCodes(
-  s.runes.map((c) => c == 0x2013 || c == 0x2014 ? 0x2D : (c > 0xFF ? 0x3F : c)),
-);
+export '../../core/pdf_tabla.dart' show soloLatin1;
 
 Future<Uint8List> pdfFaltasPeriodo({
   required String desde,

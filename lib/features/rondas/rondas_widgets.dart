@@ -5,9 +5,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/errores.dart';
+import '../../core/exportar.dart';
 import '../../core/tema.dart';
 import 'rondas_service.dart';
 
@@ -186,7 +186,8 @@ Future<void> mostrarAviso(
 }
 
 /// Exporta como PNG el widget envuelto en un RepaintBoundary con `clave` y lo
-/// comparte con share_plus (igual que el carnet del guardia).
+/// comparte con share_plus (igual que el carnet del guardia). En web se
+/// descarga.
 Future<void> compartirComoPng({
   required GlobalKey clave,
   required String nombreArchivo,
@@ -199,18 +200,11 @@ Future<void> compartirComoPng({
   final datos = await imagen.toByteData(format: ui.ImageByteFormat.png);
   imagen.dispose();
   if (datos == null) throw const AvisoUsuario('No se pudo crear la imagen.');
-  await SharePlus.instance.share(
-    ShareParams(
-      files: [
-        XFile.fromData(
-          datos.buffer.asUint8List(),
-          mimeType: 'image/png',
-          name: nombreArchivo,
-        ),
-      ],
-      fileNameOverrides: [nombreArchivo],
-      subject: asunto,
-    ),
+  await exportarArchivo(
+    bytes: datos.buffer.asUint8List(),
+    nombre: nombreArchivo,
+    mime: mimePng,
+    asunto: asunto,
   );
 }
 

@@ -1,11 +1,13 @@
 // lib/features/rrhh/salarios_tab.dart
 // Pestaña "Salarios": guardias activos con su salario diario vigente hoy.
 // Los que no tienen salario van primero y en rojo. Tocar uno abre la hoja
-// para fijar salario (con historial).
+// para fijar salario (con historial). En pantalla grande, tabla (Paso 17).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
+import '../../core/tabla.dart';
 import '../monitoreo/comunes.dart';
 import 'hoja_salario.dart';
 import 'planilla_service.dart';
@@ -83,6 +85,78 @@ class _SalariosTabState extends State<SalariosTab>
         .where((g) => coincideNombre(g.nombre, _busqueda.text))
         .toList();
     final sinSalario = _lista.where((g) => g.vigente == null).length;
+    final aviso = Card(
+      color: esquema.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(
+          '$sinSalario guardia(s) activo(s) sin salario fijado. La '
+          'planilla no se puede cerrar hasta fijarlo.',
+          style: TextStyle(color: esquema.onErrorContainer),
+        ),
+      ),
+    );
+    if (context.usaTablas) {
+      return VistaTabla(
+        arriba: [
+          if (_cargando) const LinearProgressIndicator(),
+          if (_error != null) CajaError(_error!, alReintentar: _cargar),
+          AvisosDatos(_avisos),
+          if (sinSalario > 0) aviso,
+        ],
+        tabla: TablaDatos<GuardiaSalario>(
+          filas: _lista,
+          textoBuscar: 'Buscar guardia',
+          ordenInicial: 2,
+          vacio: 'No hay guardias activos.',
+          alTocar: _abrir,
+          acciones: [
+            IconButton(
+              tooltip: 'Actualizar',
+              onPressed: _cargar,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+          columnas: [
+            ColumnaTabla(
+              titulo: 'Guardia',
+              ancho: 240,
+              flex: 5,
+              texto: (g) => g.nombre,
+            ),
+            ColumnaTabla(
+              titulo: 'Vigente desde',
+              texto: (g) =>
+                  g.vigente == null ? '—' : fechaCorta(g.vigente!.vigenteDesde),
+              valor: (g) => g.vigente?.vigenteDesde ?? '',
+            ),
+            ColumnaTabla(
+              titulo: 'Estado',
+              filtrable: true,
+              // Los que no tienen salario quedan primero al ordenar.
+              valor: (g) => g.vigente == null ? 0 : 1,
+              texto: (g) => g.vigente == null ? 'Sin salario' : 'Con salario',
+              celda: (_, g) => g.vigente == null
+                  ? EtiquetaTabla(
+                      'Sin salario',
+                      fondo: esquema.errorContainer,
+                      color: esquema.onErrorContainer,
+                      icono: Icons.money_off,
+                    )
+                  : const Text('Con salario'),
+            ),
+            ColumnaTabla(
+              titulo: 'Salario diario',
+              numerica: true,
+              texto: (g) => g.vigente == null
+                  ? '—'
+                  : formatoLempiras(g.vigente!.salarioDiario),
+              valor: (g) => g.vigente?.salarioDiario ?? -1,
+            ),
+          ],
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: _cargar,
       child: ListView(
@@ -102,18 +176,7 @@ class _SalariosTabState extends State<SalariosTab>
           if (_cargando) const LinearProgressIndicator(),
           if (_error != null) CajaError(_error!, alReintentar: _cargar),
           AvisosDatos(_avisos),
-          if (sinSalario > 0)
-            Card(
-              color: esquema.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  '$sinSalario guardia(s) activo(s) sin salario fijado. La '
-                  'planilla no se puede cerrar hasta fijarlo.',
-                  style: TextStyle(color: esquema.onErrorContainer),
-                ),
-              ),
-            ),
+          if (sinSalario > 0) aviso,
           for (final g in visibles) _tarjeta(context, g),
         ],
       ),

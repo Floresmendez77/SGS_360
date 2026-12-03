@@ -2,7 +2,8 @@
 // Panel del jefe regional: pestañas "Mi ronda" (paradas de hoy, iniciar y
 // continuar rondas) y "Supervisores" (paradas del día y cumplimiento del
 // mes, reutilizando el Paso 11; el servidor limita todo a su región) y
-// "Reportes" (sus reportes del día y "Nuevo reporte").
+// "Reportes" (sus reportes del día y "Nuevo reporte") y "Documentos de mi
+// región" (documentos pendientes de sus guardias, Paso 16).
 // Al abrir, si hay una ronda en curso, va directo a ella.
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,7 @@ import '../../core/ubicacion.dart';
 import '../auth/auth_service.dart';
 import '../auth/boton_salir.dart';
 import '../auth/titulo_panel.dart';
+import '../expedientes/documentos_alertas_page.dart';
 import '../reportes_ausencia/reportes_ausencia_page.dart'
     show BotonMisReportesAusencia;
 import '../monitoreo/comunes.dart';
@@ -33,16 +35,19 @@ class PanelJefeRegionalPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: TituloPanel(seccion: 'Jefe regional', perfil: perfil),
           actions: const [BotonMisReportesAusencia(), BotonSalir()],
           bottom: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Mi ronda'),
               Tab(text: 'Supervisores'),
               Tab(text: 'Reportes'),
+              Tab(text: 'Documentos de mi región'),
             ],
           ),
         ),
@@ -51,6 +56,7 @@ class PanelJefeRegionalPage extends StatelessWidget {
             MiRondaTab(perfil: perfil),
             const _SupervisoresJefeTab(),
             MisReportesTab(perfil: perfil),
+            const DocumentosAlertasVista(miRegion: true),
           ],
         ),
       ),

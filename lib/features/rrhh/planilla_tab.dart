@@ -3,10 +3,14 @@
 // (calcular_planilla) por guardia con totales y avisos, cierre IRREVERSIBLE
 // con doble confirmación (solo rrhh) y planillas cerradas en solo lectura.
 // `soloLectura` (gerencia): sin botón de cerrar.
+// En pantalla grande: controles y totales a la izquierda y la tabla de
+// guardias a la derecha (Paso 17).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
+import '../../core/responsivo.dart';
+import '../../core/tabla.dart';
 import '../monitoreo/comunes.dart';
 import 'planilla_cerrada_page.dart';
 import 'planilla_service.dart';
@@ -171,76 +175,76 @@ class _PlanillaTabState extends State<PlanillaTab>
     final t = totalesPlanilla(_lineas);
     final sinSalario = _lineas.where((l) => l.sinSalario).toList();
     final hayCalculo = !_cargando && _error == null;
-    return RefreshIndicator(
-      onRefresh: _cargar,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-        children: [
-          if (widget.soloLectura)
-            const Card(
+    final tablas = context.usaTablas;
+    final contenido = ListView(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+      children: [
+        if (widget.soloLectura)
+          const Card(
+            child: ListTile(
+              leading: Icon(Icons.visibility),
+              title: Text('Solo lectura'),
+              subtitle: Text('El cierre de la planilla lo hace RRHH.'),
+            ),
+          ),
+        _selector(context),
+        const SizedBox(height: 4),
+        if (_cargando) const LinearProgressIndicator(),
+        if (_error != null) CajaError(_error!, alReintentar: _cargar),
+        if (hayCalculo) ...[
+          if (_yaCerrada)
+            Card(
               child: ListTile(
-                leading: Icon(Icons.visibility),
-                title: Text('Solo lectura'),
-                subtitle: Text('El cierre de la planilla lo hace RRHH.'),
+                leading: const Icon(Icons.lock),
+                title: const Text('Esta quincena ya está cerrada'),
+                subtitle: const Text(
+                  'Abajo, en "Planillas cerradas", está lo que quedó '
+                  'congelado.',
+                ),
               ),
             ),
-          _selector(context),
-          const SizedBox(height: 4),
-          if (_cargando) const LinearProgressIndicator(),
-          if (_error != null) CajaError(_error!, alReintentar: _cargar),
-          if (hayCalculo) ...[
-            if (_yaCerrada)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.lock),
-                  title: const Text('Esta quincena ya está cerrada'),
-                  subtitle: const Text(
-                    'Abajo, en "Planillas cerradas", está lo que quedó '
-                    'congelado.',
-                  ),
+          TotalesPlanillaCard(t),
+          if (t.tardanzasPendientes > 0)
+            _aviso(
+              context,
+              'Faltan ${t.tardanzasPendientes} tardanza(s) por resolver '
+              '${widget.soloLectura ? '(las resuelve RRHH).' : '(pestaña Tardanzas).'}',
+            ),
+          if (sinSalario.isNotEmpty)
+            _aviso(
+              context,
+              '${sinSalario.length} guardia(s) sin salario: '
+              '${sinSalario.map((l) => l.nombre).join(', ')}.',
+            ),
+          if (!widget.soloLectura) ...[
+            if (_errorCierre != null) CajaError(_errorCierre!),
+            if (_cerrando) const LinearProgressIndicator(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: esquema.error,
+                  foregroundColor: esquema.onError,
                 ),
+                onPressed: t.sePuedeCerrar && !_yaCerrada && !_cerrando
+                    ? _cerrar
+                    : null,
+                icon: const Icon(Icons.lock_outline),
+                label: const Text('Cerrar planilla'),
               ),
-            TotalesPlanillaCard(t),
-            if (t.tardanzasPendientes > 0)
-              _aviso(
-                context,
-                'Faltan ${t.tardanzasPendientes} tardanza(s) por resolver '
-                '${widget.soloLectura ? '(las resuelve RRHH).' : '(pestaña Tardanzas).'}',
+            ),
+            if (!t.sePuedeCerrar && !_yaCerrada)
+              Text(
+                t.guardias == 0
+                    ? 'No hay guardias en el cálculo de esta quincena.'
+                    : 'Para cerrar: resuelve todas las tardanzas y fija el '
+                          'salario de todos los guardias.',
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
               ),
-            if (sinSalario.isNotEmpty)
-              _aviso(
-                context,
-                '${sinSalario.length} guardia(s) sin salario: '
-                '${sinSalario.map((l) => l.nombre).join(', ')}.',
-              ),
-            if (!widget.soloLectura) ...[
-              if (_errorCierre != null) CajaError(_errorCierre!),
-              if (_cerrando) const LinearProgressIndicator(),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: esquema.error,
-                    foregroundColor: esquema.onError,
-                  ),
-                  onPressed: t.sePuedeCerrar && !_yaCerrada && !_cerrando
-                      ? _cerrar
-                      : null,
-                  icon: const Icon(Icons.lock_outline),
-                  label: const Text('Cerrar planilla'),
-                ),
-              ),
-              if (!t.sePuedeCerrar && !_yaCerrada)
-                Text(
-                  t.guardias == 0
-                      ? 'No hay guardias en el cálculo de esta quincena.'
-                      : 'Para cerrar: resuelve todas las tardanzas y fija el '
-                            'salario de todos los guardias.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-            ],
-            const AyudaPlanilla(),
+          ],
+          const AyudaPlanilla(),
+          if (!tablas) ...[
             if (_lineas.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(16),
@@ -251,10 +255,86 @@ class _PlanillaTabState extends State<PlanillaTab>
               ),
             for (final l in _lineas) LineaPlanillaCard(l),
           ],
-          const SizedBox(height: 16),
-          _cerradasSeccion(context),
         ],
-      ),
+        const SizedBox(height: 16),
+        _cerradasSeccion(context),
+      ],
+    );
+    if (!tablas) return RefreshIndicator(onRefresh: _cargar, child: contenido);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(width: 380, child: contenido),
+        Expanded(child: VistaTabla(tabla: hayCalculo ? _tabla(context) : null)),
+      ],
+    );
+  }
+
+  Widget _tabla(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    ColumnaTabla<LineaPlanilla> n(
+      String titulo,
+      int Function(LineaPlanilla) v,
+    ) => ColumnaTabla(
+      titulo: titulo,
+      numerica: true,
+      ancho: 96,
+      flex: 2,
+      texto: (l) => '${v(l)}',
+      valor: (l) => v(l),
+    );
+    ColumnaTabla<LineaPlanilla> l(
+      String titulo,
+      double Function(LineaPlanilla) v,
+    ) => ColumnaTabla(
+      titulo: titulo,
+      numerica: true,
+      ancho: 110,
+      flex: 2,
+      texto: (x) => formatoLempiras(v(x)),
+      valor: (x) => v(x),
+    );
+    return TablaDatos<LineaPlanilla>(
+      filas: _lineas,
+      textoBuscar: 'Buscar guardia',
+      ordenInicial: 0,
+      vacio: 'El servidor no devolvió guardias para esta quincena.',
+      acciones: [
+        IconButton(
+          tooltip: 'Actualizar',
+          onPressed: _cargar,
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+      columnas: [
+        ColumnaTabla(
+          titulo: 'Guardia',
+          ancho: 200,
+          flex: 5,
+          texto: (x) => x.nombre,
+          celda: (_, x) => Text(
+            x.nombre,
+            style: x.sinSalario ? TextStyle(color: esquema.error) : null,
+          ),
+        ),
+        n('Programados', (x) => x.diasProgramados),
+        n('Ausencias', (x) => x.ausencias),
+        n('Salidas', (x) => x.salidasAnticipadas),
+        n('Tardanzas', (x) => x.tardanzasNoCompensadas),
+        n('Días desc.', (x) => x.diasDescuento),
+        n('A pagar', (x) => x.diasAPagar),
+        ColumnaTabla(
+          titulo: 'Salario diario',
+          numerica: true,
+          ancho: 110,
+          texto: (x) =>
+              x.sinSalario ? 'Sin salario' : formatoLempiras(x.salarioDiario!),
+          valor: (x) => x.salarioDiario ?? -1,
+        ),
+        l('Bruto', (x) => x.bruto),
+        l('Descuento', (x) => x.descuento),
+        l('Neto', (x) => x.neto),
+      ],
     );
   }
 

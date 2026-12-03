@@ -6,6 +6,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsivo.dart';
 import '../../core/errores.dart';
 import '../../core/fecha_honduras.dart';
 import '../auth/boton_salir.dart';
@@ -119,81 +120,86 @@ class _DetalleAsistenciaPageState extends State<DetalleAsistenciaPage> {
           title: const Text('Asistencia'),
           actions: const [BotonSalir()],
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (a.fotoRuta != null)
-                  MiniaturaEvidencia(ruta: a.fotoRuta!, titulo: a.guardia)
-                else
-                  const SizedBox(
-                    width: 64,
-                    height: 64,
-                    child: Icon(Icons.no_photography_outlined),
+        body: AnchoFormulario(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (a.fotoRuta != null)
+                    MiniaturaEvidencia(ruta: a.fotoRuta!, titulo: a.guardia)
+                  else
+                    const SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: Icon(Icons.no_photography_outlined),
+                    ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(a.guardia, style: tema.textTheme.titleLarge),
+                        Text(a.puesto),
+                        if (a.fotoRuta != null)
+                          Text(
+                            'Toca la foto para ampliarla.',
+                            style: tema.textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
                   ),
-                const SizedBox(width: 12),
-                Expanded(
+                ],
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(a.guardia, style: tema.textTheme.titleLarge),
-                      Text(a.puesto),
-                      if (a.fotoRuta != null)
-                        Text(
-                          'Toca la foto para ampliarla.',
-                          style: tema.textTheme.bodySmall,
-                        ),
+                      _fila('Fecha', fechaCorta(a.fecha)),
+                      _fila('Estado', a.estadoTexto),
+                      _fila('Hora de llegada', a.horaLlegada ?? '—'),
+                      if (a.motivoAusencia != null)
+                        _fila('Motivo ausencia', a.motivoAusencia!),
+                      _fila(
+                        'Carnet',
+                        a.sinCarnet ? 'Sin carnet' : 'Con carnet',
+                      ),
+                      _fila(
+                        'Salida antes',
+                        a.salidaAnticipada ? 'Sí, salió antes' : 'No',
+                      ),
+                      if (a.esTardanza) _fila('Tardanza', a.resultadoTardanza),
                     ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _fila('Fecha', fechaCorta(a.fecha)),
-                    _fila('Estado', a.estadoTexto),
-                    _fila('Hora de llegada', a.horaLlegada ?? '—'),
-                    if (a.motivoAusencia != null)
-                      _fila('Motivo ausencia', a.motivoAusencia!),
-                    _fila('Carnet', a.sinCarnet ? 'Sin carnet' : 'Con carnet'),
-                    _fila(
-                      'Salida antes',
-                      a.salidaAnticipada ? 'Sí, salió antes' : 'No',
-                    ),
-                    if (a.esTardanza) _fila('Tardanza', a.resultadoTardanza),
-                  ],
+              ),
+              const SizedBox(height: 16),
+              if (_error != null) CajaError(_error!),
+              if (_enviando) const LinearProgressIndicator(),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _enviando ? null : _corregir,
+                icon: const Icon(Icons.edit),
+                label: const Text('Corregir estado'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _enviando ? null : _salidaAnticipada,
+                icon: Icon(
+                  a.salidaAnticipada ? Icons.undo : Icons.directions_walk,
+                ),
+                label: Text(
+                  a.salidaAnticipada
+                      ? 'Quitar "Salió antes de tiempo"'
+                      : 'Marcar "Salió antes de tiempo"',
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            if (_error != null) CajaError(_error!),
-            if (_enviando) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: _enviando ? null : _corregir,
-              icon: const Icon(Icons.edit),
-              label: const Text('Corregir estado'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _enviando ? null : _salidaAnticipada,
-              icon: Icon(
-                a.salidaAnticipada ? Icons.undo : Icons.directions_walk,
-              ),
-              label: Text(
-                a.salidaAnticipada
-                    ? 'Quitar "Salió antes de tiempo"'
-                    : 'Marcar "Salió antes de tiempo"',
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
